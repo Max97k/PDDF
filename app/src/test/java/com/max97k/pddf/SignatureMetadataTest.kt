@@ -19,6 +19,7 @@ class SignatureMetadataTest {
     @Test
     fun testExtractMetadata_withSignedPdf() = runTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
         val repository = PdfRepositoryImpl(context)
 
         // This test will verify that metadata extraction doesn't crash

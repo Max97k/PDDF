@@ -51,7 +51,11 @@
 - ✅ **`PdfViewerScreen` 浮動頂部工具列優化**：頂部操作列採用沉浸式浮動 Overlay（`AnimatedVisibility` 搭配 `fadeIn`/`fadeOut`），並傳遞透明背景與安全區域 WindowInsets，解決底層 PDF 視窗大小變更時的重新排版與畫面擠壓變形。
 - ✅ **自適應應用程式圖示與深淺主題修飾**：更新 Adaptive Launcher Icon、色彩資源與商店宣傳截圖資源。
 
-### 6. 目前測試驗證狀態
+### 6. v0.9.7 掌上型手機橫屏單欄佈局與 SizeClass 高度防護 (Version 0.9.7 Release)
+- ✅ **徹底修復 Pixel 8 Pro 及大螢幕手機橫向旋轉時主解密畫面異常分割為雙欄之問題**：在 `PDFDecryptorScreen` 加入 `LocalConfiguration.current.screenHeightDp >= 480` 二維條件防護，確保手機橫屏（高度 < 480 dp）維持全寬單欄滾動排版，同時平板電腦（高度 >= 480 dp）保留自適應雙欄工作效率。
+- ✅ **同步發布版本號與多國語系更新日誌**：遞增為 `versionCode 24` / `versionName 0.9.7`，同步更新 `distribution/whatsnew/` 及 App 內建 `WhatsNewDialog` 之繁中、簡中與英文 changelog。
+
+### 7. 目前測試驗證狀態
 - **JVM 單元測試**：`BUILD SUCCESSFUL`，全數測試套件 100% 通過（0 Failures / 0 Errors / 0 Skipped）。
 - **Android Lint 靜態檢查**：`.\gradlew.bat lint` 0 Errors 通過。
 - **覆蓋率建置**：`.\gradlew.bat :app:jacocoTestReport` 建置正常。
@@ -63,7 +67,7 @@
 
 ```powershell
 # 設定 JDK 並執行單元與回歸測試 (必須 100% 通過)
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"; .\gradlew.bat :app:testDebugUnitTest
+$env:JAVA_HOME = "D:\Android\jdk-21"; .\gradlew.bat :app:testDebugUnitTest
 
 # 執行模擬器 E2E 自動化驗證
 powershell.exe -ExecutionPolicy Bypass -File .\scripts\verify_pdf_viewer.ps1 -DeviceId emulator-5554 -ScreenshotDir "e2e_screenshots"

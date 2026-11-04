@@ -68,7 +68,7 @@
     <string name="biometric_prompt_subtitle">Confirm your identity to access saved passwords.</string>
 
     <string name="dialog_title_whats_new">What\'s New</string>
-    <string name="changelog_content">- Google Play In-App Updates integration with flexible background downloading\n- Persistent Snackbar restart notification upon download completion\n- In-app update status checker, progress indicator &amp; retry in About dialog\n- Safe non-GMS and sideload exception handling for crash-free execution\n- Clean Architecture use-case boundary protection with full domain isolation</string>
+    <string name="changelog_content">- Fixed unintended dual-pane screen split on Pixel 8 Pro and handheld devices in landscape orientation\n- Ensured single-column full-width scrolling experience across all handheld rotations\n- Preserved tablet adaptive dual-pane layouts for large screens\n- In-app updates and cache shredding security maintenance</string>
     <string name="title_empty_state">No PDF Selected</string>
     <string name="desc_empty_state">Select one or more encrypted PDFs to begin. You can also share files directly from your file manager or other apps.</string>
 

@@ -570,7 +570,8 @@ fun PDFDecryptorScreen(
         }
     }
 
-    val isExpandedLayout = windowWidthSizeClass == WindowWidthSizeClass.Expanded
+    val isExpandedLayout = windowWidthSizeClass == WindowWidthSizeClass.Expanded &&
+        LocalConfiguration.current.screenHeightDp >= 480
 
     Box(
         modifier = modifier

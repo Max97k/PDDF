@@ -56,8 +56,13 @@ open class PdfRepositoryImpl @Inject constructor(
 ) : PdfRepository {
 
     private fun parseUri(uriString: String): Uri {
-        return if (uriString.startsWith("content://") || uriString.startsWith("file://")) {
+        return if (uriString.startsWith("content://") || uriString.startsWith("file:///")) {
             Uri.parse(uriString)
+        } else if (uriString.startsWith("file://")) {
+            val rawPath = uriString.removePrefix("file://")
+            Uri.fromFile(File(rawPath))
+
+
         } else {
             Uri.fromFile(File(uriString))
         }
@@ -990,7 +995,11 @@ open class PdfRepositoryImpl @Inject constructor(
             context.contentResolver.openInputStream(uri)
         } catch (_: Exception) {
             try {
-                if (uri.scheme == "file" && uri.path != null) {
+                val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null && uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
+                if (isWindowsFile) {
+                    val winFile = File("${uri.authority}${uri.path}")
+                    if (winFile.exists()) FileInputStream(winFile) else null
+                } else if (uri.scheme == "file" && uri.path != null) {
                     FileInputStream(File(uri.path!!))
                 } else null
             } catch (_: Exception) {
@@ -1053,7 +1062,10 @@ open class PdfRepositoryImpl @Inject constructor(
     override fun openSafeOutputStream(uriString: String): OutputStream? {
         val uri = parseUri(uriString)
         return try {
-            if (uri.scheme == "file" && uri.path != null) {
+            val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null && uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
+            if (isWindowsFile) {
+                FileOutputStream(File("${uri.authority}${uri.path}"))
+            } else if (uri.scheme == "file" && uri.path != null) {
                 FileOutputStream(File(uri.path!!))
             } else {
                 context.contentResolver.openOutputStream(uri, "wt")

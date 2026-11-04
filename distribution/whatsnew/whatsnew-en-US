@@ -1,1 +1,1 @@
-v0.9.6 Release: Fixed landscape layout split issue on Pixel 8 Pro and large-screen devices by removing forced dual-pane scaffold; refined PDF viewer floating overlay top bar and full-screen experience.
+v0.9.7: Resolve unintended dual-pane screen split on Pixel 8 Pro and handheld devices in landscape orientation, maintaining a single-column layout on phones.
