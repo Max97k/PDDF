@@ -1,4 +1,5 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -9,6 +10,9 @@ plugins {
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
   alias(libs.plugins.hilt)
+  alias(libs.plugins.spotless)
+  alias(libs.plugins.licensee)
+  alias(libs.plugins.cyclonedx.bom)
   id("jacoco")
 }
 
@@ -24,24 +28,35 @@ android {
     applicationId = "com.max97k.pddf"
     minSdk = 36
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 24
-    versionName = (project.findProperty("versionName") as? String) ?: "0.9.7"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 25
+    versionName = (project.findProperty("versionName") as? String) ?: "0.9.8"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
   androidResources {
     generateLocaleConfig = true
-    localeFilters += listOf("zh-rTW", "zh-rCN", "ja", "es", "de", "fr", "en")
+    localeFilters += listOf("zh-rTW", "zh-rCN", "ja", "ko", "es", "pt-rBR", "de", "fr", "in", "en")
   }
 
+  val keystorePropsFile = rootProject.file("keystore.properties")
   signingConfigs {
     create("release") {
-      val keystoreFile = file("${layout.buildDirectory.get()}/release.keystore")
-      if (keystoreFile.exists()) {
-        storeFile = keystoreFile
-        storePassword = System.getenv("KEYSTORE_PASSWORD")
-        keyAlias = System.getenv("KEY_ALIAS")
-        keyPassword = System.getenv("KEY_PASSWORD")
+      if (keystorePropsFile.exists()) {
+        val props = Properties().apply {
+          keystorePropsFile.inputStream().use { load(it) }
+        }
+        storeFile = rootProject.file(props.getProperty("storeFile"))
+        storePassword = props.getProperty("storePassword")
+        keyAlias = props.getProperty("keyAlias")
+        keyPassword = props.getProperty("keyPassword")
+      } else {
+        val keystoreFile = file("${layout.buildDirectory.get()}/release.keystore")
+        if (keystoreFile.exists()) {
+          storeFile = keystoreFile
+          storePassword = System.getenv("KEYSTORE_PASSWORD")
+          keyAlias = System.getenv("KEY_ALIAS")
+          keyPassword = System.getenv("KEY_PASSWORD")
+        }
       }
     }
   }
@@ -53,7 +68,7 @@ android {
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       val releaseKeystore = file("${layout.buildDirectory.get()}/release.keystore")
-      if (releaseKeystore.exists()) {
+      if (keystorePropsFile.exists() || releaseKeystore.exists()) {
         signingConfig = signingConfigs.getByName("release")
       } else {
         signingConfig = signingConfigs.getByName("debug")
@@ -216,4 +231,35 @@ dependencies {
   "ksp"(libs.hilt.compiler)
   "ksp"(libs.androidx.hilt.compiler)
   "ksp"(libs.androidx.room.compiler)
+}
+
+spotless {
+  kotlin {
+    target("src/**/*.kt")
+    licenseHeaderFile(rootProject.file("spotless/copyright.kt"))
+  }
+}
+
+licensee {
+  allow("Apache-2.0")
+  allow("MIT")
+  allow("BSD-2-Clause")
+  allow("BSD-3-Clause")
+  allowUrl("https://developer.android.com/studio/terms.html") {
+    because("Android SDK Terms of Service (Google Play Services transitive dependency)")
+  }
+  allowUrl("https://developer.android.com/guide/playcore/license") {
+    because("Play Core SDK Terms of Service (Google Play In-App Updates)")
+  }
+  allowUrl("http://www.bouncycastle.org/licence.html") {
+    because("Bouncy Castle Licence (MIT-equivalent permissive license, PdfBox-Android transitive dependency)")
+  }
+  bundleAndroidAsset = true
+}
+
+tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
+  includeConfigs = listOf("releaseRuntimeClasspath")
+  projectType = org.cyclonedx.model.Component.Type.APPLICATION
+  jsonOutput = layout.buildDirectory.file("reports/sbom.json")
+  xmlOutput.unsetConvention()
 }

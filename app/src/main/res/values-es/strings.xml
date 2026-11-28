@@ -149,9 +149,12 @@
     <string name="language_zh_tw">繁體中文</string>
     <string name="language_zh_cn">简体中文</string>
     <string name="language_ja">日本語</string>
+    <string name="language_ko">한국어</string>
     <string name="language_es">Español</string>
+    <string name="language_pt_br">Português (Brasil)</string>
     <string name="language_de">Deutsch</string>
     <string name="language_fr">Français</string>
+    <string name="language_id">Bahasa Indonesia</string>
     <string name="symbol_checkmark">✓</string>
     <string name="btn_check_update">Buscar actualizaciones</string>
     <string name="status_checking_update">Buscando actualizaciones…</string>
@@ -315,4 +318,13 @@
     <string name="label_font_size">Tamaño de fuente</string>
     <string name="label_margin">Margen</string>
     <string name="btn_next">Siguiente</string>
+
+    <!-- License & Legal -->
+    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="btn_privacy_policy">Política de privacidad</string>
+    <string name="btn_apache_license">Licencia Apache-2.0</string>
+    <string name="btn_open_source_licenses">Licencias de código abierto</string>
+    <string name="oss_licenses_dialog_title">Licencias de código abierto</string>
+    <string name="oss_licenses_empty">No se encontraron metadatos de licencias incluidos.</string>
+    <string name="cd_release_notes">Ver notas de la versión en GitHub</string>
 </resources>

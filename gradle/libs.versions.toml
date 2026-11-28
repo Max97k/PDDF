@@ -40,6 +40,9 @@ biometric = "1.1.0"
 datastore = "1.2.1"
 googleAppUpdate = "2.1.0"
 appcompat = "1.6.1"
+spotless = "8.11.0"
+licensee = "1.14.1"
+cyclonedxBom = "3.6.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -106,3 +109,6 @@ roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "secretsGradlePlugin" }
 google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
+licensee = { id = "app.cash.licensee", version.ref = "licensee" }
+cyclonedx-bom = { id = "org.cyclonedx.bom", version.ref = "cyclonedxBom" }

@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf
 
 import android.net.Uri
@@ -109,6 +111,7 @@ sealed interface MainUiAction {
 
     // In-App Updates
     data object CheckForUpdates : MainUiAction
+    data object SilentCheckForUpdates : MainUiAction
     data class StartFlexibleUpdate(val launcher: Any) : MainUiAction
     data object CompleteAppUpdate : MainUiAction
     data object ResetAppUpdateStatus : MainUiAction

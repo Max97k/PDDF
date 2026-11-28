@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.data
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password_strength_weak">Lemah</string>
+    <string name="password_strength_medium">Sedang</string>
+    <string name="password_strength_strong">Kuat</string>
+    <string name="password_strength_none">Tanpa kata sandi</string>
+    <string name="password_strength_tip_weak">Kata sandi mudah ditebak atau terlalu pendek.</string>
+    <string name="password_strength_tip_medium">Bisa lebih kuat. Coba tambahkan simbol atau angka.</string>
+    <string name="password_strength_tip_strong">Kata sandi sangat baik.</string>
+    <string name="password_strength_tip_none"></string>
+</resources>

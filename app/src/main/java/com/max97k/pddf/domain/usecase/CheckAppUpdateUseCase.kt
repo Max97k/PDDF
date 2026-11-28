@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.domain.usecase
 
 import com.max97k.pddf.domain.model.AppUpdateStatus
@@ -13,8 +15,8 @@ class CheckAppUpdateUseCase @Inject constructor(
 ) {
     val updateStatus: StateFlow<AppUpdateStatus> = appUpdateRepository.updateStatus
 
-    suspend fun checkForUpdate() {
-        appUpdateRepository.checkForUpdate()
+    suspend fun checkForUpdate(userInitiated: Boolean = true) {
+        appUpdateRepository.checkForUpdate(userInitiated = userInitiated)
     }
 
     suspend fun completeUpdate() {

@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule

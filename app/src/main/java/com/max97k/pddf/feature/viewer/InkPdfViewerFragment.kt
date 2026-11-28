@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.feature.viewer
 
 import android.os.Bundle
@@ -5,7 +7,9 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.View
+import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.PdfDocument
+import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -74,6 +78,15 @@ class InkPdfViewerFragment : PdfViewerFragment() {
             val isVisible = searchView.visibility == View.VISIBLE
             onSearchModeChanged?.invoke(isVisible)
         }
+    }
+
+    @OptIn(ExperimentalPdfApi::class)
+    override fun onPdfViewCreated(pdfView: PdfView) {
+        super.onPdfViewCreated(pdfView)
+        // Disable androidx.pdf's scrollY-based auto-immersive listener: on short or single-page
+        // landscape PDFs, horizontal panning or container relayout fires onScrollChange with
+        // scrollY == 0 and forces immersiveMode = false, immediately popping bars back open.
+        pdfView.setOnScrollChangeListener(null)
     }
 
     override fun onDestroyView() {

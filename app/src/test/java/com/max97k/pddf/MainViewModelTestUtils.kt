@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf
 
 import android.app.Application
@@ -65,12 +67,16 @@ class FakeAppUpdateRepository(
     override val updateStatus: kotlinx.coroutines.flow.StateFlow<com.max97k.pddf.domain.model.AppUpdateStatus> = _status
 
     var checkForUpdateCalled = false
+    var lastCheckUserInitiated: Boolean? = null
     var completeUpdateCalled = false
     var startFlexibleUpdateCalled = false
 
-    override suspend fun checkForUpdate() {
+    override suspend fun checkForUpdate(userInitiated: Boolean) {
         checkForUpdateCalled = true
-        _status.value = com.max97k.pddf.domain.model.AppUpdateStatus.UpToDate
+        lastCheckUserInitiated = userInitiated
+        if (userInitiated) {
+            _status.value = com.max97k.pddf.domain.model.AppUpdateStatus.UpToDate
+        }
     }
 
     override suspend fun completeUpdate() {

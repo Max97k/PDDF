@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf
 
 import com.max97k.pddf.util.MemoryUtils
 import org.junit.Assert.assertArrayEquals

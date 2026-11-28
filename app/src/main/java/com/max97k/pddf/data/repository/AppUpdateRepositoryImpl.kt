@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.data.repository
 
 import androidx.activity.result.ActivityResultLauncher
@@ -38,11 +40,26 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
     private val installStateListener = InstallStateUpdatedListener { state ->
         when (state.installStatus()) {
+            InstallStatus.PENDING -> {
+                _updateStatus.value = AppUpdateStatus.Downloading(
+                    bytesDownloaded = 0L,
+                    totalBytesToDownload = state.totalBytesToDownload()
+                )
+            }
             InstallStatus.DOWNLOADING -> {
                 _updateStatus.value = AppUpdateStatus.Downloading(
                     bytesDownloaded = state.bytesDownloaded(),
                     totalBytesToDownload = state.totalBytesToDownload()
                 )
+            }
+            InstallStatus.INSTALLING -> {
+                val current = _updateStatus.value
+                if (current !is AppUpdateStatus.Downloading) {
+                    _updateStatus.value = AppUpdateStatus.Downloading(
+                        bytesDownloaded = state.bytesDownloaded(),
+                        totalBytesToDownload = state.totalBytesToDownload()
+                    )
+                }
             }
             InstallStatus.DOWNLOADED -> {
                 _updateStatus.value = AppUpdateStatus.Downloaded
@@ -50,7 +67,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
             InstallStatus.FAILED -> {
                 _updateStatus.value = AppUpdateStatus.Failed("Download failed")
             }
-            InstallStatus.CANCELED -> {
+            InstallStatus.INSTALLED, InstallStatus.CANCELED -> {
                 _updateStatus.value = AppUpdateStatus.Idle
             }
             else -> {}
@@ -63,36 +80,51 @@ class AppUpdateRepositoryImpl @Inject constructor(
         } catch (_: Exception) {}
     }
 
-    override suspend fun checkForUpdate() = withContext(ioDispatcher) {
-        _updateStatus.value = AppUpdateStatus.Checking
+    override suspend fun checkForUpdate(userInitiated: Boolean) = withContext(ioDispatcher) {
+        if (userInitiated) {
+            _updateStatus.value = AppUpdateStatus.Checking
+        }
         try {
             val appUpdateInfo = appUpdateManager.requestAppUpdateInfo()
             latestUpdateInfo = appUpdateInfo
 
-            when (appUpdateInfo.updateAvailability()) {
-                UpdateAvailability.UPDATE_AVAILABLE -> {
+            val installStatus = appUpdateInfo.installStatus()
+            val availability = appUpdateInfo.updateAvailability()
+            when {
+                installStatus == InstallStatus.DOWNLOADED -> {
+                    _updateStatus.value = AppUpdateStatus.Downloaded
+                }
+                installStatus == InstallStatus.DOWNLOADING ||
+                    installStatus == InstallStatus.PENDING ||
+                    installStatus == InstallStatus.INSTALLING ||
+                    availability == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> {
+                    _updateStatus.value = AppUpdateStatus.Downloading(
+                        bytesDownloaded = appUpdateInfo.bytesDownloaded,
+                        totalBytesToDownload = appUpdateInfo.totalBytesToDownload
+                    )
+                }
+                availability == UpdateAvailability.UPDATE_AVAILABLE -> {
                     val isFlexible = appUpdateInfo.isFlexibleUpdateAllowed
                     _updateStatus.value = AppUpdateStatus.Available(
                         availableVersionCode = appUpdateInfo.availableVersionCode(),
                         isFlexibleAllowed = isFlexible
                     )
                 }
-                UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> {
-                    _updateStatus.value = AppUpdateStatus.Downloading(
-                        bytesDownloaded = appUpdateInfo.bytesDownloaded,
-                        totalBytesToDownload = appUpdateInfo.totalBytesToDownload
-                    )
+                userInitiated -> {
+                    _updateStatus.value = AppUpdateStatus.UpToDate
                 }
                 else -> {
-                    if (appUpdateInfo.installStatus() == InstallStatus.DOWNLOADED) {
-                        _updateStatus.value = AppUpdateStatus.Downloaded
-                    } else {
-                        _updateStatus.value = AppUpdateStatus.UpToDate
-                    }
+                    _updateStatus.value = AppUpdateStatus.Idle
                 }
             }
         } catch (e: Exception) {
-            _updateStatus.value = AppUpdateStatus.Failed(e.localizedMessage ?: "Unable to check for updates")
+            if (userInitiated) {
+                _updateStatus.value = AppUpdateStatus.Failed(e.localizedMessage ?: "Unable to check for updates")
+            } else if (_updateStatus.value !is AppUpdateStatus.Downloaded &&
+                _updateStatus.value !is AppUpdateStatus.Downloading
+            ) {
+                _updateStatus.value = AppUpdateStatus.Idle
+            }
         }
     }
 

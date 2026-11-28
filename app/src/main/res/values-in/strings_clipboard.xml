@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_password_copied">Kata sandi disalin ke papan klip. Akan dihapus otomatis dalam 30 detik.</string>
+    <string name="content_desc_copy_password">Salin kata sandi</string>
+</resources>

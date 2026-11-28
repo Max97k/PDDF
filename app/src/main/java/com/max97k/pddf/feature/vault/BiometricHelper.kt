@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.feature.vault
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.feature.vault
 
 import android.content.Context
 import androidx.biometric.BiometricManager

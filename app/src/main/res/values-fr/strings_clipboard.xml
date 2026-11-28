@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_password_copied">Mot de passe copié dans le presse-papiers. Il sera effacé dans 30 secondes.</string>
+    <string name="content_desc_copy_password">Copier le mot de passe</string>
+</resources>

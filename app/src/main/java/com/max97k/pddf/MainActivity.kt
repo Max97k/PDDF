@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf
 
 import android.annotation.SuppressLint
@@ -83,6 +85,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
         setupDynamicShortcuts()
         handleIntent(intent)
+        viewModel.onAction(MainUiAction.SilentCheckForUpdates)
         setContent {
             val windowSizeClass = calculateWindowSizeClass(this)
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -149,6 +152,7 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.onAppForegrounded()
+        viewModel.onAction(MainUiAction.SilentCheckForUpdates)
     }
 
     override fun onDestroy() {

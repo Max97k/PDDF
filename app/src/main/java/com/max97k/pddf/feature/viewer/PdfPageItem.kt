@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.feature.viewer
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.feature.viewer
 
 import android.graphics.Bitmap
 import android.graphics.Canvas

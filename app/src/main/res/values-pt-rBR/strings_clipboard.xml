@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_password_copied">Senha copiada para a área de transferência. Ela será apagada em 30 segundos.</string>
+    <string name="content_desc_copy_password">Copiar senha</string>
+</resources>

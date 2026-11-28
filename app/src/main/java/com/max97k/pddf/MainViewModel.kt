@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf
 
 import android.app.Application
@@ -438,7 +440,12 @@ class MainViewModel @Inject constructor(
             }
             is MainUiAction.CheckForUpdates -> {
                 viewModelScope.launch {
-                    checkAppUpdateUseCase.checkForUpdate()
+                    checkAppUpdateUseCase.checkForUpdate(userInitiated = true)
+                }
+            }
+            is MainUiAction.SilentCheckForUpdates -> {
+                viewModelScope.launch {
+                    checkAppUpdateUseCase.checkForUpdate(userInitiated = false)
                 }
             }
             is MainUiAction.StartFlexibleUpdate -> {

@@ -1,4 +1,4 @@
-# ==============================================================================
+﻿# ==============================================================================
 # verify_pdf_viewer.ps1
 # End-to-End Automated Verification of PDF Decryption and PDF Viewer Flow
 # ==============================================================================
@@ -102,6 +102,7 @@ function Find-UiNode {
             if ($boundsStr -match '\[(\d+),(\d+)\]\[(\d+),(\d+)\]') {
                 $x1 = [int]$matches[1]; $y1 = [int]$matches[2]
                 $x2 = [int]$matches[3]; $y2 = [int]$matches[4]
+                if ($x2 -le $x1 -or $y2 -le $y1) { continue }
                 if ($MaxY -gt 0 -and $y2 -gt $MaxY) { continue }
                 return [PSCustomObject]@{
                     Node        = $node
@@ -231,8 +232,10 @@ $localPdf = "app/src/test/assets/encrypted.pdf"
 if (-not (Test-Path $localPdf)) {
     throw "Local test asset $localPdf not found!"
 }
-& $adb -s $DeviceId push $localPdf /sdcard/Download/encrypted.pdf
-# Trigger media scanner scan so documentsui indexes the file
+& $adb -s $DeviceId push $localPdf /storage/emulated/0/Download/encrypted.pdf
+& $adb -s $DeviceId shell "touch /storage/emulated/0/Download/encrypted.pdf"
+# Trigger MediaStore scan (Android 11+ content call + legacy broadcast fallback)
+& $adb -s $DeviceId shell "content call --uri content://media --method scan_file --arg /storage/emulated/0/Download/encrypted.pdf" 2>$null | Out-Null
 & $adb -s $DeviceId shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/encrypted.pdf | Out-Null
 Write-Host "  -> Asset pushed and indexed successfully."
 
@@ -315,15 +318,29 @@ if (-not $selectBtn) {
 }
 Tap-Node $selectBtn
 
-# Step 6: In documentsui, select encrypted.pdf
+# Step 6: In documentsui, select encrypted.pdf (switch to Downloads root if Recent is empty)
 Write-Host "`n[Step 6] Waiting for documentsui picker and selecting 'encrypted.pdf'..."
-$pickerWaitStart = Get-Date
-$fileNode = $null
-while (((Get-Date) - $pickerWaitStart).TotalSeconds -lt 15) {
-    $xml = Dump-UiHierarchy
-    $fileNode = Find-UiNode -XmlDoc $xml -Text "encrypted.pdf"
-    if ($fileNode) { break }
-    Start-Sleep -Milliseconds 800
+$fileNode = Wait-ForUiNode -Text "encrypted.pdf" -TimeoutSec 5
+if (-not $fileNode) {
+    $xmlPicker = Dump-UiHierarchy
+    $rootsBtn = Find-UiNode -XmlDoc $xmlPicker -ContentDesc "Show roots"
+    if (-not $rootsBtn) {
+        $rootsBtn = Find-UiNode -XmlDoc $xmlPicker -ClassName "android.widget.ImageButton" -MaxY 250
+    }
+    if ($rootsBtn) {
+        Write-Host "  -> 'encrypted.pdf' not in Recent view; opening DocumentsUI roots drawer..."
+        Tap-Node $rootsBtn
+        Start-Sleep -Seconds 1
+        $downloadsRoot = Wait-ForUiNode -Text "Downloads" -ExactText -TimeoutSec 5
+        if (-not $downloadsRoot) {
+            $downloadsRoot = Wait-ForUiNode -Text "Download" -TimeoutSec 3
+        }
+        if ($downloadsRoot) {
+            Tap-Node $downloadsRoot
+            Start-Sleep -Seconds 1
+        }
+    }
+    $fileNode = Wait-ForUiNode -Text "encrypted.pdf" -TimeoutSec 10
 }
 if (-not $fileNode) {
     throw "Failed to find 'encrypted.pdf' in documentsui file picker!"
@@ -619,6 +636,57 @@ if ($settingsIcon) {
     & $adb -s $DeviceId shell input keyevent 4 # Dismiss bottom sheet
     Start-Sleep -Milliseconds 600
 }
+
+# Step 15c2: Test About Dialog, License & Release Notes UI, and Open Source Licenses
+Write-Host "`n[Step 15c2] Testing AboutDialog compliance & Open Source Licenses..."
+$xmlMain3 = Dump-UiHierarchy
+$aboutIcon = Find-UiNode -XmlDoc $xmlMain3 -ContentDesc "About"
+if (-not $aboutIcon) {
+    throw "About icon button not found on main screen!"
+}
+Tap-Node $aboutIcon
+Start-Sleep -Seconds 1
+
+$xmlAbout = Dump-UiHierarchy
+if (-not $xmlAbout) { throw "Failed to dump AboutDialog UI hierarchy!" }
+$aboutRaw = $xmlAbout.OuterXml
+foreach ($expectedText in @(
+    "Copyright 2026 Max97k · Apache License 2.0",
+    "Privacy Policy",
+    "Apache-2.0 License",
+    "Open Source Licenses"
+)) {
+    if ($aboutRaw.IndexOf($expectedText, [System.StringComparison]::Ordinal) -lt 0) {
+        throw "AboutDialog missing expected compliance text: $expectedText"
+    }
+}
+$releaseNotesBtn = Find-UiNode -XmlDoc $xmlAbout -ContentDesc "View release notes on GitHub"
+if (-not $releaseNotesBtn) {
+    throw "AboutDialog missing Release Notes button!"
+}
+Save-Screenshot "16_about_dialog_compliance.png"
+
+$ossBtn = Find-UiNode -XmlDoc $xmlAbout -Text "Open Source Licenses" -ExactText
+if (-not $ossBtn) { throw "Open Source Licenses button not found in AboutDialog!" }
+Tap-Node $ossBtn
+Start-Sleep -Seconds 2
+
+$xmlOss = Dump-UiHierarchy
+if (-not $xmlOss) { throw "Failed to dump OpenSourceLicensesDialog UI hierarchy!" }
+$ossRaw = $xmlOss.OuterXml
+if ($ossRaw.IndexOf("No bundled third-party license metadata found.", [System.StringComparison]::Ordinal) -ge 0) {
+    throw "OpenSourceLicensesDialog displayed empty metadata fallback!"
+}
+if ($ossRaw.IndexOf("Apache License 2.0", [System.StringComparison]::Ordinal) -lt 0) {
+    throw "OpenSourceLicensesDialog did not display Apache License 2.0 items!"
+}
+Save-Screenshot "17_oss_licenses_dialog.png"
+
+$closeOss = Find-UiNode -XmlDoc $xmlOss -Text "Close" -ExactText
+if ($closeOss) { Tap-Node $closeOss; Start-Sleep -Milliseconds 700 }
+$xmlAboutDismiss = Dump-UiHierarchy
+$closeAbout = Find-UiNode -XmlDoc $xmlAboutDismiss -Text "Close" -ExactText
+if ($closeAbout) { Tap-Node $closeAbout; Start-Sleep -Milliseconds 700 }
 
 # Step 15d: Verify Cache Cleaning
 Write-Host "`n[Step 15d] Verifying DoD 5220.22-M cache cleanup..."

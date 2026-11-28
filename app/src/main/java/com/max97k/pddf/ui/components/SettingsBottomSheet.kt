@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui.components
 
 import androidx.compose.foundation.clickable
@@ -267,16 +269,20 @@ fun SettingsBottomSheet(
             // ── Language Section ───────────────────────────────────────────
             var expandedLanguage by remember { mutableStateOf(false) }
             val currentLocales = AppCompatDelegate.getApplicationLocales()
-            val currentLangTag = if (currentLocales.isEmpty) "" else (currentLocales.toLanguageTags().split(",").firstOrNull() ?: "")
+            val rawLangTag = if (currentLocales.isEmpty) "" else (currentLocales.toLanguageTags().split(",").firstOrNull() ?: "")
+            val currentLangTag = if (rawLangTag.equals("in", ignoreCase = true)) "id" else rawLangTag
             val languageOptions = listOf(
                 "" to stringResource(R.string.language_system_default),
                 "en" to stringResource(R.string.language_en),
                 "zh-TW" to stringResource(R.string.language_zh_tw),
                 "zh-CN" to stringResource(R.string.language_zh_cn),
                 "ja" to stringResource(R.string.language_ja),
+                "ko" to stringResource(R.string.language_ko),
                 "es" to stringResource(R.string.language_es),
+                "pt-BR" to stringResource(R.string.language_pt_br),
                 "de" to stringResource(R.string.language_de),
-                "fr" to stringResource(R.string.language_fr)
+                "fr" to stringResource(R.string.language_fr),
+                "id" to stringResource(R.string.language_id)
             )
             val currentLanguageLabel = languageOptions.firstOrNull { (tag, _) ->
                 tag.equals(currentLangTag, ignoreCase = true)

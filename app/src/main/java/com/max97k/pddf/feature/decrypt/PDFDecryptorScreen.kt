@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 @file:OptIn(
     androidx.compose.foundation.ExperimentalFoundationApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class
@@ -57,6 +59,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -68,6 +71,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
@@ -486,9 +490,17 @@ fun PDFDecryptorScreen(
         }
     )
 
+    var pendingManualUpdateLaunch by rememberSaveable { mutableStateOf(false) }
+
     val updateLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult(),
-        onResult = { _ -> }
+        onResult = { result ->
+            if (result.resultCode != Activity.RESULT_OK &&
+                uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Downloading
+            ) {
+                onAction(MainUiAction.SilentCheckForUpdates)
+            }
+        }
     )
 
     val exportVaultLauncher = rememberLauncherForActivityResult(
@@ -515,16 +527,31 @@ fun PDFDecryptorScreen(
         }
     )
 
-    LaunchedEffect(uiState.appUpdateStatus) {
-        if (uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded) {
-            val result = snackbarHostState.showSnackbar(
-                message = context.resources.getString(R.string.status_update_downloaded),
-                actionLabel = context.resources.getString(R.string.btn_restart_update),
-                duration = androidx.compose.material3.SnackbarDuration.Indefinite
-            )
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
-                onAction(MainUiAction.CompleteAppUpdate)
+    LaunchedEffect(uiState.appUpdateStatus, pendingManualUpdateLaunch) {
+        when (uiState.appUpdateStatus) {
+            is com.max97k.pddf.domain.model.AppUpdateStatus.Available -> {
+                if (pendingManualUpdateLaunch) {
+                    pendingManualUpdateLaunch = false
+                    onAction(MainUiAction.StartFlexibleUpdate(updateLauncher))
+                }
             }
+            is com.max97k.pddf.domain.model.AppUpdateStatus.UpToDate,
+            is com.max97k.pddf.domain.model.AppUpdateStatus.Failed,
+            is com.max97k.pddf.domain.model.AppUpdateStatus.Downloading -> {
+                pendingManualUpdateLaunch = false
+            }
+            is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded -> {
+                pendingManualUpdateLaunch = false
+                val result = snackbarHostState.showSnackbar(
+                    message = context.resources.getString(R.string.status_update_downloaded),
+                    actionLabel = context.resources.getString(R.string.btn_restart_update),
+                    duration = androidx.compose.material3.SnackbarDuration.Indefinite
+                )
+                if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    onAction(MainUiAction.CompleteAppUpdate)
+                }
+            }
+            else -> Unit
         }
     }
 
@@ -725,6 +752,18 @@ fun PDFDecryptorScreen(
                         )
                     }
                 }
+            }
+
+            if (uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Available ||
+                uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Downloading ||
+                uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded
+            ) {
+                AppUpdateBannerCard(
+                    status = uiState.appUpdateStatus,
+                    onStartUpdate = { onAction(MainUiAction.StartFlexibleUpdate(updateLauncher)) },
+                    onCompleteUpdate = { onAction(MainUiAction.CompleteAppUpdate) },
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
             }
 
             if (isExpandedLayout) {
@@ -1350,10 +1389,14 @@ fun PDFDecryptorScreen(
         AboutDialog(
             versionName = versionName,
             appUpdateStatus = uiState.appUpdateStatus,
-            onCheckForUpdates = { onAction(MainUiAction.CheckForUpdates) },
+            onCheckForUpdates = {
+                pendingManualUpdateLaunch = true
+                onAction(MainUiAction.CheckForUpdates)
+            },
             onStartUpdate = { onAction(MainUiAction.StartFlexibleUpdate(updateLauncher)) },
             onCompleteUpdate = { onAction(MainUiAction.CompleteAppUpdate) },
             onDismiss = {
+                pendingManualUpdateLaunch = false
                 showAboutDialog = false
                 if (uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.Failed ||
                     uiState.appUpdateStatus is com.max97k.pddf.domain.model.AppUpdateStatus.UpToDate
@@ -1362,6 +1405,92 @@ fun PDFDecryptorScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun AppUpdateBannerCard(
+    status: com.max97k.pddf.domain.model.AppUpdateStatus,
+    onStartUpdate: () -> Unit,
+    onCompleteUpdate: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDownloaded = status is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded
+    val containerColor = if (isDownloaded) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SystemUpdate,
+                    contentDescription = null,
+                    tint = if (isDownloaded) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    }
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    val label = when (status) {
+                        is com.max97k.pddf.domain.model.AppUpdateStatus.Available ->
+                            stringResource(R.string.status_update_available, status.availableVersionCode.toString())
+                        is com.max97k.pddf.domain.model.AppUpdateStatus.Downloading ->
+                            stringResource(R.string.status_update_downloading, status.progressPercent)
+                        is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded ->
+                            stringResource(R.string.status_update_downloaded)
+                        else -> ""
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (status is com.max97k.pddf.domain.model.AppUpdateStatus.Downloading) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        if (status.totalBytesToDownload > 0L) {
+                            LinearProgressIndicator(
+                                progress = { status.progressPercent / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+            when (status) {
+                is com.max97k.pddf.domain.model.AppUpdateStatus.Available -> {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = onStartUpdate) {
+                        Text(stringResource(R.string.btn_update_now))
+                    }
+                }
+                is com.max97k.pddf.domain.model.AppUpdateStatus.Downloaded -> {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = onCompleteUpdate) {
+                        Text(stringResource(R.string.btn_restart_update))
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 }
 

@@ -34,3 +34,7 @@ We may update our Privacy Policy from time to time. Any updates will be posted o
 ## 8. Contact Us
 If you have any questions or feedback regarding this Privacy Policy, please reach out via GitHub Issues:
 https://github.com/Max97k/PDDF/issues
+
+---
+
+*Copyright 2026 Max97k • PDF Decryptor (PDDF) • Open Source under [Apache License 2.0](LICENSE)*

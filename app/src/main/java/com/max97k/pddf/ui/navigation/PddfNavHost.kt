@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.ui.navigation
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.ui.navigation
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass

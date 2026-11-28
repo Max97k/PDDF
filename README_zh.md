@@ -9,7 +9,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20%7C%20Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![隱私保證](https://img.shields.io/badge/隱私-100%25%20離線%20%7C%20無網路權限-success?style=flat-square&logo=shield&logoColor=white)](#-隱私與安全架構設計)
-[![開源授權](https://img.shields.io/badge/授權-MIT-blue.svg?style=flat-square)](LICENSE)
+[![開源授權](https://img.shields.io/badge/授權-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 [![測試覆蓋](https://img.shields.io/badge/測試-Robolectric%20%7C%20JaCoCo-orange?style=flat-square&logo=junit5&logoColor=white)](#-測試與程式碼覆蓋率)
 
 [English](README.md) • [繁體中文](README_zh.md)
@@ -235,7 +235,7 @@ PDDF/
 
 ## 📄 開源授權
 
-本專案採用 **MIT License** 授權釋出，詳情請參閱 [LICENSE](LICENSE) 檔案。
+本專案採用 **Apache License 2.0** 授權釋出，詳情請參閱 [LICENSE](LICENSE) 檔案。
 
 ---
 

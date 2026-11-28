@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password_strength_weak">Faible</string>
+    <string name="password_strength_medium">Moyen</string>
+    <string name="password_strength_strong">Fort</string>
+    <string name="password_strength_none">Aucun mot de passe</string>
+    <string name="password_strength_tip_weak">Le mot de passe est trop court ou facile à deviner.</string>
+    <string name="password_strength_tip_medium">Pourrait être plus fort. Ajoutez des symboles ou des chiffres.</string>
+    <string name="password_strength_tip_strong">Excellent mot de passe.</string>
+    <string name="password_strength_tip_none"></string>
+</resources>

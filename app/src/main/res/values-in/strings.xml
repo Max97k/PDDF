@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dekriptor PDF</string>
+    <string name="btn_select_pdfs">Pilih PDF Terenkripsi</string>
+    <string name="content_desc_select_pdfs">Pilih PDF</string>
+    <string name="label_selected_files_count">%1$d file dipilih</string>
+    <string name="content_desc_clear_selection">Hapus Pilihan</string>
+    <string name="label_prefix">Awalan (Opsional - Biarkan kosong untuk mempertahankan nama asli)</string>
+    <string name="checkbox_delete_original">Hapus file terenkripsi asli setelah didekripsi</string>
+    <string name="title_conflict_mode">Saat Nama File Bentrok:</string>
+    <string name="option_save_as_copy">Simpan sebagai salinan baru (mis. file (1).pdf)</string>
+    <string name="option_overwrite">Timpa file yang ada</string>
+    <string name="checkbox_remember_choice">Ingat pilihan saya</string>
+    <string name="label_password">Kata Sandi PDF</string>
+    <string name="content_desc_toggle_password">Tampilkan atau sembunyikan kata sandi</string>
+    <string name="content_desc_saved_passwords">Kata Sandi Tersimpan</string>
+    <string name="content_desc_save_password">Simpan Kata Sandi</string>
+    <string name="btn_decrypt">Pilih Folder Output &amp; Dekripsi</string>
+    <string name="content_desc_select_output">Pilih Direktori Output</string>
+    <string name="dialog_title_save_password">Simpan Kata Sandi</string>
+    <string name="label_password_name_hint">Nama Kata Sandi (mis. Rekening Koran)</string>
+    <string name="btn_save">Simpan</string>
+    <string name="btn_cancel">Batal</string>
+    <string name="btn_close">Tutup</string>
+    <string name="dialog_title_saved_passwords">Kata Sandi Tersimpan</string>
+    <string name="msg_no_saved_passwords">Tidak ada kata sandi tersimpan.</string>
+    <string name="msg_password_deleted">Kata sandi dihapus</string>
+    <string name="btn_undo">URUNGKAN</string>
+    <string name="content_desc_delete">Hapus</string>
+
+    <string name="msg_notice_all_unencrypted">⚠️ Pemberitahuan: File PDF yang dipilih tidak dilindungi kata sandi dan tidak perlu didekripsi.</string>
+    <string name="msg_notice_some_unencrypted">⚠️ Pemberitahuan: %1$s tidak dilindungi kata sandi.</string>
+    <string name="msg_warning_unsupported">⚠️ Peringatan: %1$s menggunakan enkripsi lanjutan (Sertifikat/DRM) yang tidak dapat didekripsi dengan kata sandi standar.</string>
+    <string name="msg_processing_count">Mendekripsi %1$d file...</string>
+    <string name="msg_error_output_dir">Kesalahan: Tidak dapat mengakses direktori output.</string>
+    <string name="summary_decrypted_saved">✅ Didekripsi &amp; Disimpan: %1$d</string>
+    <string name="summary_not_encrypted">⚠️ Tidak Terenkripsi: %1$d (tidak perlu kata sandi)</string>
+    <string name="summary_wrong_password">❌ Kata Sandi Salah: %1$d</string>
+    <string name="summary_unsupported">⚠️ Enkripsi Lanjutan (DRM/Sertifikat): %1$d</string>
+    <string name="summary_error">❌ Gagal/Kesalahan Baca: %1$d</string>
+    <string name="btn_open_file_manager">Buka Pengelola File</string>
+    <string name="btn_open_pdf">Buka Dengan</string>
+    <string name="btn_preview_pdf">Pratinjau PDF</string>
+    <string name="label_page_indicator">Halaman %1$d / %2$d</string>
+    <string name="error_pdf_preview">Tidak dapat menampilkan pratinjau dokumen PDF</string>
+    <string name="title_unlock_pdf">Buka Kunci PDF</string>
+    <string name="label_auto_unlocking">Membuka kunci otomatis dengan kata sandi tersimpan…</string>
+    <string name="label_remember_password">Ingat kata sandi ini</string>
+    <string name="btn_unlock_pdf">Buka Kunci &amp; Lihat</string>
+    <string name="msg_wrong_password_try_again">Kata sandi salah. Silakan coba lagi.</string>
+    <string name="btn_share_file">Bagikan File</string>
+    <string name="btn_search_pdf">Cari dalam Dokumen</string>
+    <string name="btn_exit_search_pdf">Tutup Pencarian</string>
+    <string name="btn_overwrite">Timpa File Asli</string>
+    <string name="btn_save_as">Simpan Sebagai Baru</string>
+    <string name="btn_save_as_zip">Simpan sebagai Arsip ZIP</string>
+    <string name="btn_decrypt_and_preview">Dekripsi &amp; Lihat</string>
+    <string name="version_info">Versi %1$s</string>
+    <string name="github_link">Kode Sumber GitHub</string>
+
+    <string name="shortcut_select_pdf_short">Pilih PDF</string>
+    <string name="shortcut_select_pdf_long">Pilih File PDF Terenkripsi</string>
+    <string name="shortcut_saved_passwords_short">Kata Sandi Tersimpan</string>
+    <string name="shortcut_saved_passwords_long">Kelola Kata Sandi Tersimpan</string>
+    <string name="qs_tile_label">Dekripsi PDF</string>
+
+    <string name="biometric_prompt_title">Buka Kunci Kata Sandi Tersimpan</string>
+    <string name="biometric_prompt_subtitle">Konfirmasi identitas Anda untuk mengakses kata sandi tersimpan.</string>
+
+    <string name="dialog_title_whats_new">Yang Baru</string>
+    <string name="changelog_content">- Memperbaiki pemisahan layar dua panel yang tidak disengaja di Pixel 8 Pro dan ponsel dalam orientasi lanskap\n- Memastikan pengalaman gulir satu kolom lebar penuh di semua rotasi ponsel\n- Mempertahankan tata letak dua panel adaptif untuk tablet layar besar\n- Pembaruan dalam aplikasi dan pemeliharaan keamanan penghapusan cache</string>
+    <string name="title_empty_state">Belum Ada PDF Dipilih</string>
+    <string name="desc_empty_state">Pilih satu atau beberapa PDF terenkripsi untuk memulai. Anda juga dapat membagikan file langsung dari pengelola file atau aplikasi lain.</string>
+
+    <string name="show_password">Tampilkan kata sandi</string>
+    <string name="hide_password">Sembunyikan kata sandi</string>
+    <string name="title_document_details">Detail Dokumen</string>
+    <string name="content_desc_collapse">Ciutkan</string>
+    <string name="content_desc_expand">Luaskan</string>
+    <string name="label_doc_title">Judul: %1$s</string>
+    <string name="label_doc_author">Penulis: %1$s</string>
+    <string name="label_doc_pages">Halaman: %1$s</string>
+    <string name="label_doc_file_size">Ukuran File: %1$s</string>
+    <string name="label_doc_encryption">Enkripsi: %1$s</string>
+    <string name="label_doc_permissions">Izin: %1$s</string>
+    <string name="label_printing_allowed">Pencetakan diizinkan</string>
+    <string name="label_printing_denied">Pencetakan ditolak</string>
+    <string name="label_copying_allowed">Penyalinan diizinkan</string>
+    <string name="label_copying_denied">Penyalinan ditolak</string>
+    <string name="label_unknown">Tidak diketahui</string>
+    <string name="content_desc_theme_settings">Pengaturan Tema</string>
+    <string name="theme_system_default">Bawaan Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="theme_amoled">Hitam AMOLED</string>
+    <string name="theme_oled_black">Hitam Pekat OLED</string>
+    <string name="title_processing_batch">Memproses Batch</string>
+    <string name="label_batch_progress">%1$d dari %2$d selesai</string>
+    <string name="label_search">Cari</string>
+    <string name="content_desc_clear_search">Hapus pencarian</string>
+    <string name="msg_no_matching_passwords">Tidak ada kata sandi yang cocok</string>
+    <string name="content_desc_delete_named">Hapus %1$s</string>
+
+    <string name="content_desc_export_vault">Ekspor Brankas</string>
+    <string name="content_desc_import_vault">Impor Brankas</string>
+    <string name="msg_vault_exported">Brankas berhasil diekspor</string>
+    <string name="msg_vault_imported">Brankas berhasil diimpor: %1$d kata sandi</string>
+    <string name="msg_vault_export_failed">Gagal mengekspor</string>
+    <string name="msg_vault_import_failed">Gagal mengimpor. File tidak valid atau rusak.</string>
+
+    <plurals name="selected_files_count">
+        <item quantity="other">%1$d file dipilih</item>
+    </plurals>
+    <plurals name="processing_files_count">
+        <item quantity="other">Mendekripsi %1$d file...</item>
+    </plurals>
+
+    <!-- Settings -->
+    <string name="title_settings">Pengaturan</string>
+    <string name="settings_preserve_images">Pertahankan Gambar Tertanam</string>
+    <string name="settings_preserve_images_desc">Hanya warna latar belakang dan teks yang dibalik sementara foto tetap alami.</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_section_privacy">Privasi</string>
+    <string name="settings_screenshot_protection">Perlindungan Tangkapan Layar</string>
+    <string name="settings_screenshot_protection_desc">Blokir tangkapan layar dan sembunyikan pratinjau aplikasi di Aplikasi Terbaru</string>
+    <string name="content_desc_settings">Pengaturan</string>
+    <string name="settings_section_notifications">Notifikasi</string>
+    <string name="settings_notify_batch_completion">Beri Tahu Saat Batch Selesai</string>
+    <string name="settings_notify_sound">Suara</string>
+    <string name="settings_notify_vibration">Getar</string>
+    <string name="settings_notify_silent">Senyap</string>
+    <string name="content_desc_whats_new">Yang Baru</string>
+    <string name="msg_screenshot_protection_on">Perlindungan tangkapan layar diaktifkan</string>
+    <string name="msg_screenshot_protection_off">Perlindungan tangkapan layar dinonaktifkan</string>
+    <string name="content_desc_about">Tentang</string>
+    <string name="privacy_shield_active">Perlindungan keamanan aktif</string>
+
+    <string name="btn_print">Cetak Dokumen</string>
+    <string name="title_password_actions">🔒 Kata Sandi &amp; Tindakan Dekripsi</string>
+    <string name="desc_password_actions">Pilih file PDF di panel kiri untuk memasukkan kata sandi dan mendekripsi.</string>
+    <string name="title_pdf_viewer">Penampil PDF</string>
+    <string name="content_desc_page">Halaman %1$d</string>
+    <string name="label_document">Dokumen</string>
+    <string name="settings_section_language">Bahasa</string>
+    <string name="language_system_default">Bawaan Sistem</string>
+    <string name="language_en">English</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_zh_cn">简体中文</string>
+    <string name="language_ja">日本語</string>
+    <string name="language_ko">한국어</string>
+    <string name="language_es">Español</string>
+    <string name="language_pt_br">Português (Brasil)</string>
+    <string name="language_de">Deutsch</string>
+    <string name="language_fr">Français</string>
+    <string name="language_id">Bahasa Indonesia</string>
+    <string name="symbol_checkmark">✓</string>
+    <string name="btn_check_update">Periksa Pembaruan</string>
+    <string name="status_checking_update">Memeriksa pembaruan…</string>
+    <string name="status_app_up_to_date">Aplikasi sudah versi terbaru (%1$s)</string>
+    <string name="status_update_available">Pembaruan tersedia (%1$s)</string>
+    <string name="btn_update_now">Perbarui</string>
+    <string name="status_update_downloading">Mengunduh pembaruan (%1$d%%)</string>
+    <string name="status_update_downloaded">Pembaruan diunduh. Mulai ulang untuk menerapkan.</string>
+    <string name="btn_restart_update">Mulai Ulang</string>
+    <string name="status_update_failed">Tidak dapat memeriksa pembaruan</string>
+
+    <!-- Cache Settings -->
+    <string name="settings_section_storage">Penyimpanan &amp; Cache</string>
+    <string name="settings_auto_clean_cache">Bersihkan Cache Otomatis</string>
+    <string name="settings_auto_clean_cache_desc">Bersihkan file yang didekripsi saat keluar dari aplikasi</string>
+    <string name="settings_cache_footprint">%1$d file (%2$.2f MB)</string>
+    <string name="btn_clear_cache_now">Bersihkan Cache Dekripsi Sekarang</string>
+    <string name="msg_cache_cleared">Cache dekripsi berhasil dibersihkan dengan aman.</string>
+
+    <string name="label_signatures">Tanda Tangan Digital</string>
+    <string name="label_signer">Penandatangan: %1$s</string>
+    <string name="label_sign_date">Tanggal: %1$s</string>
+    <string name="label_reason">Alasan: %1$s</string>
+    <string name="label_location">Lokasi: %1$s</string>
+    <string name="label_cert_subject">Subjek: %1$s</string>
+    <string name="label_cert_issuer">Penerbit: %1$s</string>
+    <string name="label_valid_signature">Tanda Tangan Valid</string>
+    <string name="label_invalid_signature">Tanda Tangan Tidak Valid/Tidak Tepercaya</string>
+    <string name="label_unsigned">Dokumen Tidak Ditandatangani</string>
+    <string name="label_validity">Status: %1$s</string>
+
+    <string name="btn_rotate">Putar</string>
+    <string name="btn_rotate_cw">Putar Semua Halaman 90° Searah Jarum Jam</string>
+    <string name="btn_rotate_ccw">Putar Semua Halaman 90° Berlawanan Jarum Jam</string>
+
+    <string name="btn_extract_pages">Ekstrak Halaman</string>
+    <string name="dialog_title_extract_pages">Ekstrak Halaman</string>
+    <string name="hint_page_range">mis. 1-3, 5, 8-10</string>
+    <string name="msg_extracted_pages_preview">%1$d halaman dipilih</string>
+    <string name="error_invalid_page_range">Rentang halaman tidak valid</string>
+
+    <!-- Export Image -->
+    <string name="btn_export_image">Ekspor Gambar</string>
+    <string name="dialog_title_export_image">Ekspor Halaman sebagai Gambar</string>
+    <string name="label_page_number">Nomor Halaman</string>
+    <string name="format_png">PNG</string>
+    <string name="format_jpeg">JPEG</string>
+    <string name="msg_export_success">Gambar berhasil diekspor</string>
+    <string name="msg_export_failed">Gagal mengekspor gambar</string>
+
+    <string name="btn_reverse_pages">Balik Urutan Halaman</string>
+    <string name="btn_stamp_pages">Cap Nomor Halaman</string>
+    <string name="btn_export_text">Ekspor Teks</string>
+
+    <string name="title_reading_mode">Mode Baca</string>
+    <string name="reading_mode_light">Terang</string>
+    <string name="reading_mode_dark">Gelap</string>
+    <string name="reading_mode_sepia">Sepia</string>
+    <string name="reading_mode_e_ink">E-Ink</string>
+    <string name="btn_reading_mode">Mode Baca</string>
+
+    <string name="settings_section_density">Kepadatan Tampilan</string>
+    <string name="density_compact">Ringkas</string>
+    <string name="density_standard">Standar</string>
+    <string name="density_comfortable">Nyaman</string>
+
+    <string name="title_font_diagnostics">Diagnostik Font</string>
+    <string name="warning_missing_fonts">Peringatan: Dokumen bergantung pada font sistem yang tidak tertanam dan tidak tersedia.</string>
+    <string name="label_embedded">Tertanam</string>
+    <string name="label_not_embedded">Tidak Tertanam</string>
+    <string name="label_subset"> (Subset)</string>
+    <string name="label_font_item">- %1$s: %2$s, %3$s%4$s</string>
+
+    <string name="title_document_comparison">Perbandingan Dokumen</string>
+    <string name="label_doc_1">Dok 1</string>
+    <string name="label_doc_2">Dok 2</string>
+    <string name="label_doc_version">Versi</string>
+    <string name="label_doc_identical">Identik</string>
+    <string name="label_doc_differences">Perbedaan</string>
+    <string name="btn_page_overview">Ringkasan Halaman</string>
+
+    <!-- Batch Failure Details & Targeted Retry -->
+    <string name="title_batch_failure_details">Detail Kegagalan Batch</string>
+    <string name="desc_batch_failure_select">Pilih file untuk dicoba lagi dengan kata sandi baru:</string>
+    <string name="label_alternative_password">Kata Sandi Alternatif</string>
+    <string name="btn_retry_selected">Coba Lagi yang Dipilih</string>
+    <string name="btn_view_details_retry">Lihat Detail &amp; Coba Lagi</string>
+
+    <!-- Protect / Re-encrypt PDF -->
+    <string name="title_protect_pdf">Lindungi PDF</string>
+    <string name="label_new_password">Kata Sandi Baru</string>
+    <string name="label_confirm_password">Konfirmasi Kata Sandi</string>
+    <string name="btn_protect">Lindungi</string>
+
+    <!-- Print Options Dialog -->
+    <string name="title_print_options">Opsi Cetak</string>
+    <string name="label_eco_grayscale">Skala Abu-abu Hemat Tinta</string>
+    <string name="label_all_pages">Semua Halaman</string>
+    <string name="label_custom_range">Rentang Kustom</string>
+    <string name="placeholder_custom_range">mis. 1-5, 8, 11-13</string>
+    <string name="btn_execute_print">Cetak</string>
+
+    <!-- Watermark Dialog -->
+    <string name="title_add_watermark">Tambah Tanda Air</string>
+    <string name="label_custom_text">Teks Kustom</string>
+    <string name="btn_apply">Terapkan</string>
+
+    <!-- Bookmarks and Viewer Actions -->
+    <string name="title_bookmarks">Markah</string>
+    <string name="cd_bookmarks">Markah</string>
+    <string name="cd_bookmark">Markah</string>
+    <string name="title_table_of_contents">Daftar Isi</string>
+    <string name="msg_no_table_of_contents">Daftar isi tidak tersedia dalam dokumen ini</string>
+    <string name="cd_close_table_of_contents">Tutup Daftar Isi</string>
+    <string name="cd_tts">Teks ke Ucapan</string>
+    <string name="cd_more_options">Opsi lainnya</string>
+    <string name="action_view_bookmarks">Lihat Markah</string>
+    <string name="action_watermark">Tanda Air</string>
+    <string name="title_add_bookmark">Tambah Markah</string>
+    <string name="label_note_optional">Catatan (Opsional)</string>
+    <string name="msg_no_bookmarks">Belum ada markah.</string>
+    <string name="cd_delete_bookmark">Hapus Markah</string>
+
+    <!-- Document Comparison & Metadata Details -->
+    <string name="label_property">Properti</string>
+    <string name="label_title">Judul</string>
+    <string name="label_author">Penulis</string>
+    <string name="label_pages">Halaman</string>
+    <string name="label_size_mb">Ukuran (MB)</string>
+    <string name="label_encryption">Enkripsi</string>
+    <string name="label_permissions">Izin</string>
+    <string name="label_perm_print">Cetak</string>
+    <string name="label_perm_no_print">Tanpa Cetak</string>
+    <string name="label_perm_copy">Salin</string>
+    <string name="label_perm_no_copy">Tanpa Salin</string>
+    <string name="action_flatten_forms">Ratakan Formulir</string>
+    <string name="btn_save_all">Simpan Semua</string>
+    <string name="cd_export_options">Opsi ekspor</string>
+
+    <!-- Storage Access Framework (SAF) Permissions -->
+    <string name="title_granted_storage_permissions">Izin Penyimpanan yang Diberikan</string>
+    <string name="msg_no_permissions_granted">Tidak ada izin yang diberikan.</string>
+    <string name="badge_read">Baca</string>
+    <string name="badge_write">Tulis</string>
+    <string name="cd_revoke">Cabut</string>
+    <string name="btn_revoke_all">Cabut Semua</string>
+
+    <!-- Settings: Metadata Export & Storage & Auto-lock -->
+    <string name="setting_export_csv_title">Ekspor ke CSV</string>
+    <string name="setting_export_csv_desc">Ekspor metadata untuk file yang baru diproses</string>
+    <string name="setting_export_json_title">Ekspor ke JSON</string>
+    <string name="setting_export_json_desc">Ekspor metadata untuk file yang baru diproses</string>
+    <string name="setting_granted_folders_title">Folder Penyimpanan yang Diizinkan</string>
+    <string name="setting_auto_lock_title">Durasi Kunci Otomatis</string>
+    <string name="cd_select_auto_lock">Pilih Durasi Kunci Otomatis</string>
+
+    <!-- Stamp Page Numbers Dialog -->
+    <string name="title_configure_page_numbers">Atur Nomor Halaman</string>
+    <string name="label_format_page_numbers" formatted="false">Format (mis. Halaman %d dari %d)</string>
+    <string name="label_position_page_numbers">Posisi (bottom-center atau bottom-right)</string>
+    <string name="label_font_size">Ukuran Font</string>
+    <string name="label_margin">Margin</string>
+    <string name="btn_next">Berikutnya</string>
+
+    <!-- License & Legal -->
+    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="btn_privacy_policy">Kebijakan Privasi</string>
+    <string name="btn_apache_license">Lisensi Apache-2.0</string>
+    <string name="btn_open_source_licenses">Lisensi Sumber Terbuka</string>
+    <string name="oss_licenses_dialog_title">Lisensi Sumber Terbuka</string>
+    <string name="oss_licenses_empty">Tidak ada metadata lisensi pihak ketiga yang dibundel.</string>
+    <string name="cd_release_notes">Lihat catatan rilis di GitHub</string>
+</resources>

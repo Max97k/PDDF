@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.domain.repository
 
 import com.max97k.pddf.domain.model.AppUpdateStatus
@@ -10,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface AppUpdateRepository {
     val updateStatus: StateFlow<AppUpdateStatus>
 
-    suspend fun checkForUpdate()
+    suspend fun checkForUpdate(userInitiated: Boolean = true)
 
     suspend fun completeUpdate()
 

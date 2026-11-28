@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.ui.components
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.ui.components
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text

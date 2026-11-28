@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password_strength_weak">약함</string>
+    <string name="password_strength_medium">보통</string>
+    <string name="password_strength_strong">강함</string>
+    <string name="password_strength_none">비밀번호 없음</string>
+    <string name="password_strength_tip_weak">비밀번호가 너무 짧거나 추측하기 쉽습니다.</string>
+    <string name="password_strength_tip_medium">더 강력하게 만들 수 있습니다. 기호나 숫자를 추가해 보세요.</string>
+    <string name="password_strength_tip_strong">매우 안전한 비밀번호입니다.</string>
+    <string name="password_strength_tip_none"></string>
+</resources>

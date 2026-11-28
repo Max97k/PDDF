@@ -1,6 +1,10 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.feature.viewer
 
 import android.net.Uri
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.commitNow
+import androidx.pdf.view.PdfView
 import com.max97k.pddf.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,6 +111,63 @@ class PdfViewerStateAndLifecycleTest {
         }
         composeTestRule.waitForIdle()
         assertNull("Callback should not fire after being cleared on dispose", receivedState)
+    }
+
+    @Test
+    fun horizontalScrollAtZeroY_doesNotAttachScrollAutoExitOrReopenImmersiveBars() {
+        val activity = composeTestRule.activity
+        val fragment = InkPdfViewerFragment()
+        val requested = mutableListOf<Boolean>()
+        fragment.onImmersiveModeRequest = { enter -> requested.add(enter) }
+
+        val container = FrameLayout(activity).apply { id = View.generateViewId() }
+        activity.runOnUiThread {
+            activity.setContentView(container)
+            activity.supportFragmentManager.commitNow {
+                add(container.id, fragment, "horizontal_scroll_tag")
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val pdfView = findFirstPdfView(fragment.requireView())
+        assertNotNull("Expected PdfView inside InkPdfViewerFragment view hierarchy", pdfView)
+
+        val scrollListener = extractOnScrollChangeListener(pdfView!!)
+        assertNull(
+            "PdfView must not retain androidx.pdf's scrollY > 0 OnScrollChangeListener",
+            scrollListener
+        )
+
+        activity.runOnUiThread {
+            pdfView.scrollTo(120, 0)
+        }
+        composeTestRule.waitForIdle()
+        assertFalse(
+            "Horizontal panning with scrollY == 0 must not request exiting immersive mode",
+            requested.contains(false)
+        )
+    }
+
+    private fun findFirstPdfView(root: View): PdfView? {
+        if (root is PdfView) return root
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                val found = findFirstPdfView(root.getChildAt(i))
+                if (found != null) return found
+            }
+        }
+        return null
+    }
+
+    private fun extractOnScrollChangeListener(view: View): Any? {
+        val infoField = View::class.java.getDeclaredField("mListenerInfo").apply {
+            isAccessible = true
+        }
+        val listenerInfo = infoField.get(view) ?: return null
+        val scrollField = listenerInfo.javaClass.getDeclaredField("mOnScrollChangeListener").apply {
+            isAccessible = true
+        }
+        return scrollField.get(listenerInfo)
     }
 
     @Test

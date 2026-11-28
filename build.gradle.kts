@@ -8,4 +8,7 @@ plugins {
   alias(libs.plugins.secrets) apply false
   alias(libs.plugins.google.services) apply false
   alias(libs.plugins.hilt) apply false
+  alias(libs.plugins.spotless) apply false
+  alias(libs.plugins.licensee) apply false
+  alias(libs.plugins.cyclonedx.bom) apply false
 }

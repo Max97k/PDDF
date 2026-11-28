@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf
 
 import android.content.Context
 import android.content.res.Configuration
@@ -113,7 +115,7 @@ class LocalizationAndPluralsTest {
         val defaultStringsFile = File(resDir, "values/strings.xml")
         val defaultStrings = parseStringXml(defaultStringsFile)
 
-        val localeDirs = listOf("values-zh-rTW", "values-zh-rCN", "values-es", "values-ja", "values-de", "values-fr")
+        val localeDirs = listOf("values-zh-rTW", "values-zh-rCN", "values-ja", "values-ko", "values-es", "values-pt-rBR", "values-de", "values-fr", "values-in")
 
         for (localeDir in localeDirs) {
             val file = File(resDir, "$localeDir/strings.xml")
@@ -165,7 +167,7 @@ class LocalizationAndPluralsTest {
         assertTrue("Default plurals must contain selected_files_count", defaultPlurals.containsKey("selected_files_count"))
         assertTrue("Default plurals must contain processing_files_count", defaultPlurals.containsKey("processing_files_count"))
 
-        val localeDirs = listOf("values-zh-rTW", "values-zh-rCN", "values-es", "values-ja", "values-de", "values-fr")
+        val localeDirs = listOf("values-zh-rTW", "values-zh-rCN", "values-ja", "values-ko", "values-es", "values-pt-rBR", "values-de", "values-fr", "values-in")
 
         for (localeDir in localeDirs) {
             val file = File(resDir, "$localeDir/strings.xml")
@@ -202,7 +204,7 @@ class LocalizationAndPluralsTest {
         assertTrue("locales_config.xml must exist", localesConfigFile.exists())
         val locales = parseLocalesConfig(localesConfigFile)
 
-        val requiredLocales = listOf("en", "zh-TW", "zh-CN", "ja", "es", "de", "fr")
+        val requiredLocales = listOf("en", "zh-TW", "zh-CN", "ja", "ko", "es", "pt-BR", "de", "fr", "id")
         for (req in requiredLocales) {
             assertTrue("locales_config.xml must declare locale '$req'", locales.contains(req))
         }
@@ -293,5 +295,31 @@ class LocalizationAndPluralsTest {
         assertEquals("2 fichiers sélectionnés", frContext.resources.getQuantityString(R.plurals.selected_files_count, 2, 2))
         assertEquals("Déchiffrement de 1 fichier...", frContext.resources.getQuantityString(R.plurals.processing_files_count, 1, 1))
         assertEquals("Déchiffrement de 2 fichiers...", frContext.resources.getQuantityString(R.plurals.processing_files_count, 2, 2))
+
+        // 8. Test Korean (ko)
+        val koConfig = Configuration(context.resources.configuration)
+        koConfig.setLocale(Locale.KOREAN)
+        val koContext = context.createConfigurationContext(koConfig)
+        assertEquals("암호화된 PDF 선택", koContext.getString(R.string.btn_select_pdfs))
+        assertEquals("3개 파일 선택됨", koContext.resources.getQuantityString(R.plurals.selected_files_count, 3, 3))
+        assertEquals("3개 파일 복호화 중...", koContext.resources.getQuantityString(R.plurals.processing_files_count, 3, 3))
+
+        // 9. Test Brazilian Portuguese (pt-BR)
+        val ptBrConfig = Configuration(context.resources.configuration)
+        ptBrConfig.setLocale(Locale.forLanguageTag("pt-BR"))
+        val ptBrContext = context.createConfigurationContext(ptBrConfig)
+        assertEquals("Selecionar PDFs criptografados", ptBrContext.getString(R.string.btn_select_pdfs))
+        assertEquals("1 arquivo selecionado", ptBrContext.resources.getQuantityString(R.plurals.selected_files_count, 1, 1))
+        assertEquals("2 arquivos selecionados", ptBrContext.resources.getQuantityString(R.plurals.selected_files_count, 2, 2))
+        assertEquals("Descriptografando 1 arquivo...", ptBrContext.resources.getQuantityString(R.plurals.processing_files_count, 1, 1))
+        assertEquals("Descriptografando 2 arquivos...", ptBrContext.resources.getQuantityString(R.plurals.processing_files_count, 2, 2))
+
+        // 10. Test Indonesian (id -> values-in)
+        val idConfig = Configuration(context.resources.configuration)
+        idConfig.setLocale(Locale.forLanguageTag("id"))
+        val idContext = context.createConfigurationContext(idConfig)
+        assertEquals("Pilih PDF Terenkripsi", idContext.getString(R.string.btn_select_pdfs))
+        assertEquals("3 file dipilih", idContext.resources.getQuantityString(R.plurals.selected_files_count, 3, 3))
+        assertEquals("Mendekripsi 3 file...", idContext.resources.getQuantityString(R.plurals.processing_files_count, 3, 3))
     }
 }

@@ -1,4 +1,6 @@
-﻿package com.max97k.pddf.feature.decrypt
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
+package com.max97k.pddf.feature.decrypt
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween

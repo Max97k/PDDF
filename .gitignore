@@ -31,3 +31,9 @@ distribution/**/*.aab
 assets/google_play/*.jpg
 plan_review.md
 test_plan_ideas.md
+
+keystore.properties
+*.pem
+__pycache__/
+*_report.md
+design_draft.md

@@ -1,3 +1,5 @@
+// Copyright 2026 Max97k
+// SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.data.repository
 
 import android.content.Context
@@ -69,5 +71,39 @@ class AppUpdateRepositoryImplTest {
 
         repository.resetStatus()
         assertEquals(AppUpdateStatus.Idle, repository.updateStatus.value)
+    }
+
+    @Test
+    fun testCheckForUpdate_silentWhenUpToDate_keepsIdle() = runTest(testDispatcher) {
+        fakeAppUpdateManager.setUpdateNotAvailable()
+
+        repository.checkForUpdate(userInitiated = false)
+        advanceUntilIdle()
+
+        assertEquals(AppUpdateStatus.Idle, repository.updateStatus.value)
+    }
+
+    @Test
+    fun testCheckForUpdate_silentWhenUpdateAvailable_setsAvailable() = runTest(testDispatcher) {
+        fakeAppUpdateManager.setUpdateAvailable(10)
+
+        repository.checkForUpdate(userInitiated = false)
+        advanceUntilIdle()
+
+        val status = repository.updateStatus.value
+        assertTrue(status is AppUpdateStatus.Available)
+        assertEquals(10, (status as AppUpdateStatus.Available).availableVersionCode)
+    }
+
+    @Test
+    fun testBuildPddfReleaseNotesUrl_formatsTagSafely() {
+        assertEquals(
+            "https://github.com/Max97k/PDDF/releases/tag/v0.9.7",
+            com.max97k.pddf.ui.components.buildPddfReleaseNotesUrl("0.9.7")
+        )
+        assertEquals(
+            "https://github.com/Max97k/PDDF/releases",
+            com.max97k.pddf.ui.components.buildPddfReleaseNotesUrl("dev")
+        )
     }
 }
