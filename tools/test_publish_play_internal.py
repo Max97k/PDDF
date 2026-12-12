@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from contextlib import redirect_stderr, redirect_stdout
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -179,6 +180,8 @@ class PublishPlayInternalTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             (root / "app").mkdir(parents=True)
+            (root / "tools").mkdir(parents=True)
+            (root / "tools" / "check.py").write_text("# Copyright 2026 Max97k\n# SPDX-License-Identifier: Apache-2.0\n", encoding="utf-8")
             (root / "keystore.properties").write_text("storeFile=pddf.jks\n", encoding="utf-8")
             (root / "gradlew.bat").write_text("@echo off\n", encoding="utf-8")
             (root / "gradlew").write_text("#!/bin/sh\n", encoding="utf-8")
@@ -200,14 +203,37 @@ class PublishPlayInternalTest(unittest.TestCase):
             aab_path = root / "app" / "build" / "outputs" / "bundle" / "release" / "app-release.aab"
             apk_path = root / "app" / "build" / "outputs" / "apk" / "release" / "app-release.apk"
             sbom_path = root / "app" / "build" / "reports" / "sbom.json"
+            licensee_path = root / "app" / "build" / "reports" / "licensee" / "androidRelease" / "artifacts.json"
             aab_path.parent.mkdir(parents=True, exist_ok=True)
             apk_path.parent.mkdir(parents=True, exist_ok=True)
             sbom_path.parent.mkdir(parents=True, exist_ok=True)
+            licensee_path.parent.mkdir(parents=True, exist_ok=True)
+            licensee_payload = json.dumps([{"groupId": "androidx.core", "artifactId": "core-ktx"}])
             with zipfile.ZipFile(aab_path, "w") as zf:
                 zf.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\n")
                 zf.writestr("META-INF/PDDF.RSA", b"fake-sig")
+                zf.writestr(pub.LICENSEE_ASSET_ENTRY, licensee_payload)
             apk_path.write_bytes(b"signed-apk")
-            sbom_path.write_text('{"bomFormat": "CycloneDX"}', encoding="utf-8")
+            licensee_path.write_text(licensee_payload, encoding="utf-8")
+            sbom_path.write_text(
+                json.dumps(
+                    {
+                        "bomFormat": "CycloneDX",
+                        "specVersion": "1.6",
+                        "metadata": {
+                            "component": {
+                                "group": "com.max97k",
+                                "name": "pddf",
+                                "version": "0.9.7",
+                                "licenses": [{"license": {"id": "Apache-2.0"}}],
+                            }
+                        },
+                        "components": [{"name": "core-ktx"}],
+                        "dependencies": [{"ref": "root", "dependsOn": []}],
+                    }
+                ),
+                encoding="utf-8",
+            )
 
             notes_file = root / "release-notes.md"
             notes_file.write_text("Full local release test.", encoding="utf-8")
@@ -249,8 +275,59 @@ class PublishPlayInternalTest(unittest.TestCase):
             self.assertEqual(rc_ok, 0)
             self.assertIn("versionCode = (project.findProperty(\"versionCode\") as? String)?.toIntOrNull() ?: 25", gradle_file.read_text(encoding="utf-8"))
             create_cmd = next(c for c in seen_cmds if len(c) >= 4 and c[:3] == ["gh", "release", "create"])
-            self.assertIn(str(sbom_path), create_cmd)
-            self.assertIn(str(apk_path), create_cmd)
+            joined = " ".join(create_cmd)
+            self.assertIn("pddf-v0.9.7-sbom.cdx.json", joined)
+            self.assertIn("pddf-v0.9.7-licenses.json", joined)
+            self.assertIn("pddf-v0.9.7-SHA256SUMS.txt", joined)
+            self.assertIn("app-release.apk", joined)
+
+    def test_verify_python_spdx_headers_and_sbom_compliance(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        self.assertGreaterEqual(pub.verify_python_spdx_headers(repo_root), 2)
+
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            (tmp / "tools").mkdir()
+            (tmp / "tools" / "bad.py").write_text("print('no header')\n", encoding="utf-8")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_python_spdx_headers(tmp)
+
+            sbom = tmp / "sbom.json"
+            lic = tmp / "artifacts.json"
+            lic.write_text(json.dumps([{"groupId": "androidx.core"}]), encoding="utf-8")
+            valid = {
+                "bomFormat": "CycloneDX",
+                "specVersion": "1.6",
+                "metadata": {
+                    "component": {
+                        "group": "com.max97k",
+                        "name": "pddf",
+                        "version": "0.9.8",
+                        "licenses": [{"license": {"id": "Apache-2.0"}}],
+                    }
+                },
+                "components": [{"name": "core-ktx"}],
+                "dependencies": [{"ref": "root", "dependsOn": []}],
+            }
+            sbom.write_text(json.dumps(valid), encoding="utf-8")
+            info = pub.verify_sbom(sbom, expected_version="0.9.8")
+            self.assertEqual(info["version"], "0.9.8")
+
+            bad_ver = json.loads(json.dumps(valid))
+            bad_ver["metadata"]["component"]["version"] = "unspecified"
+            sbom.write_text(json.dumps(bad_ver), encoding="utf-8")
+            with self.assertRaises(pub.PlayPublishError):
+                pub.verify_sbom(sbom, expected_version="unspecified")
+
+            sbom.write_text(json.dumps(valid), encoding="utf-8")
+            staged = pub.stage_release_compliance_assets(tmp / "out", "0.9.8", sbom, lic)
+            self.assertEqual(
+                [p.name for p in staged],
+                ["pddf-v0.9.8-sbom.cdx.json", "pddf-v0.9.8-licenses.json", "pddf-v0.9.8-SHA256SUMS.txt"],
+            )
+            for line in staged[2].read_text(encoding="utf-8").splitlines():
+                digest, fname = line.split("  ", 1)
+                self.assertEqual(digest, hashlib.sha256((tmp / "out" / fname).read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":
