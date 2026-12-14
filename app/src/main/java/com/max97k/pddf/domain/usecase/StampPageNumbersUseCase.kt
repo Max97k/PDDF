@@ -11,6 +11,7 @@ import com.tom_roush.pdfbox.util.Matrix
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class StampPageNumbersUseCase(
     private val pdfRepository: PdfRepository,
@@ -26,12 +27,10 @@ class StampPageNumbersUseCase(
         passwordValue: String = ""
     ): Boolean = withContext(ioDispatcher) {
         val inputStream = pdfRepository.openSafeInputStream(sourceUri) ?: return@withContext false
-        val outputStream = pdfRepository.openSafeOutputStream(destUri) ?: return@withContext false
-
-        var success = false
-        inputStream.use { input ->
-            outputStream.use { output ->
-                PDDocument.load(input, passwordValue).use { document ->
+        var tempPath: String? = null
+        try {
+            val loaded = inputStream.use { input ->
+                PDDocument.load(input.buffered(), passwordValue).use { document ->
                     val font = PDType1Font.HELVETICA
                     val totalPages = document.numberOfPages
 
@@ -39,51 +38,74 @@ class StampPageNumbersUseCase(
                         val page = document.getPage(i)
                         val pageNum = i + 1
 
-                        val formattedText = try {
-                            String.format(format, pageNum, totalPages)
-                        } catch (e: Exception) {
+                        val rawText = try {
+                            String.format(Locale.US, format, pageNum, totalPages)
+                        } catch (_: Exception) {
                             format.replace("%d", pageNum.toString())
                         }
+                        val formattedText = rawText.map { ch ->
+                            if (ch.code in 0x20..0x7E) ch else '?'
+                        }.joinToString("")
 
                         val textWidth = font.getStringWidth(formattedText) / 1000f * fontSize
                         val mediaBox = page.mediaBox
 
-                        val rotation = page.rotation
+                        val rotation = ((page.rotation % 360) + 360) % 360
                         val isLandscape = rotation == 90 || rotation == 270
                         val width = if (isLandscape) mediaBox.height else mediaBox.width
 
-                        val x: Float
-                        val y: Float
-
-                        if (position.equals("bottom-right", ignoreCase = true)) {
-                            x = width - textWidth - margin
-                            y = margin
+                        val x = if (position.equals("bottom-right", ignoreCase = true)) {
+                            width - textWidth - margin
                         } else {
-                            // bottom-center
-                            x = (width - textWidth) / 2f
-                            y = margin
+                            (width - textWidth) / 2f
                         }
+                        val y = margin
 
-                        PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { contentStream ->
-                            contentStream.beginText()
-                            contentStream.setFont(font, fontSize)
-
+                        PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                            cs.beginText()
+                            cs.setFont(font, fontSize)
                             when (rotation) {
-                                90 -> contentStream.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(90.0), mediaBox.width, 0f).apply { translate(y, -x) })
-                                180 -> contentStream.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(180.0), mediaBox.width, mediaBox.height).apply { translate(-x, -y) })
-                                270 -> contentStream.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(270.0), 0f, mediaBox.height).apply { translate(-y, x) })
-                                else -> contentStream.newLineAtOffset(x + mediaBox.lowerLeftX, y + mediaBox.lowerLeftY)
+                                90 -> cs.setTextMatrix(
+                                    Matrix.getRotateInstance(Math.toRadians(90.0), mediaBox.upperRightX, mediaBox.lowerLeftY).apply { translate(y, -x) }
+                                )
+                                180 -> cs.setTextMatrix(
+                                    Matrix.getRotateInstance(Math.toRadians(180.0), mediaBox.upperRightX, mediaBox.upperRightY).apply { translate(-x, -y) }
+                                )
+                                270 -> cs.setTextMatrix(
+                                    Matrix.getRotateInstance(Math.toRadians(270.0), mediaBox.lowerLeftX, mediaBox.upperRightY).apply { translate(-y, x) }
+                                )
+                                else -> cs.newLineAtOffset(x + mediaBox.lowerLeftX, y + mediaBox.lowerLeftY)
                             }
-
-                            contentStream.showText(formattedText)
-                            contentStream.endText()
+                            cs.showText(formattedText)
+                            cs.endText()
                         }
                     }
-                    document.save(output)
-                    success = true
+
+                    // Save to temp before opening destUri so in-place stamping never truncates source
+                    tempPath = pdfRepository.createTempFile("stamp_tmp_", ".pdf")
+                    if (tempPath.isNotEmpty()) {
+                        val tempOut = pdfRepository.openSafeOutputStream("file://$tempPath")
+                        if (tempOut != null) {
+                            tempOut.use { document.save(it) }
+                            true
+                        } else {
+                            val directOut = pdfRepository.openSafeOutputStream(destUri) ?: return@use false
+                            directOut.use { document.save(it) }
+                            return@withContext true
+                        }
+                    } else {
+                        val directOut = pdfRepository.openSafeOutputStream(destUri) ?: return@use false
+                        directOut.use { document.save(it) }
+                        return@withContext true
+                    }
                 }
             }
+            if (!loaded || tempPath == null) return@withContext false
+            pdfRepository.copy("file://$tempPath", destUri)
+        } catch (_: Exception) {
+            false
+        } finally {
+            tempPath?.let { pdfRepository.deleteFile(it) }
         }
-        success
     }
 }

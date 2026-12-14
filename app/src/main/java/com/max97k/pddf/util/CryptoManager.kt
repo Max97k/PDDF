@@ -42,13 +42,10 @@ class CryptoManager(private val context: Context? = null) {
             throw RuntimeException("AndroidKeyStore unavailable", e)
         }
 
-        return try {
-            if (ks.containsAlias(KEY_ALIAS)) {
-                (ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: generateKey()
-            } else {
-                generateKey()
-            }
-        } catch (e: Exception) {
+        return if (ks.containsAlias(KEY_ALIAS)) {
+            (ks.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey
+                ?: throw IllegalStateException("KeyStore alias '$KEY_ALIAS' exists without usable SecretKey")
+        } else {
             generateKey()
         }
     }
@@ -111,6 +108,7 @@ class CryptoManager(private val context: Context? = null) {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
             val iv = cipher.iv
+            require(iv != null && iv.size == 12) { "Unexpected GCM IV length: ${iv?.size}" }
 
             val charBuffer = CharBuffer.wrap(plainChars)
             val encoder = StandardCharsets.UTF_8.newEncoder()
@@ -151,8 +149,8 @@ class CryptoManager(private val context: Context? = null) {
             val actualEncrypted = encryptedText.removePrefix(PREFIX)
             val combined = Base64.decode(actualEncrypted, Base64.NO_WRAP)
 
-            if (combined.size < 12) {
-                throw IllegalArgumentException("Invalid encrypted payload size")
+            if (combined.size < 28) {
+                throw IllegalArgumentException("Invalid encrypted payload size: ${combined.size}")
             }
 
             val iv = combined.copyOfRange(0, 12)

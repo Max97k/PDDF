@@ -41,7 +41,7 @@ class OledThemeContrastTest {
         // Background and surface to their respective on-colors
         testContrast("onBackground on background", pureWhite, pureBlack)
         testContrast("onSurface on surface", pureWhite, pureBlack)
-        testContrast("onSurfaceVariant on surfaceVariant", pureWhite, pureBlack)
+        testContrast("onSurfaceVariant on surfaceVariant", 0xC3C7CFL, 0x171B20L)
 
         // Standard theme colors inherited from dark theme against pure black background
         val primary = 0xD0BCFFL

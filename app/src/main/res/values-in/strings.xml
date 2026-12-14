@@ -325,4 +325,19 @@
     <string name="oss_licenses_dialog_title">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_empty">Tidak ada metadata lisensi pihak ketiga yang dibundel.</string>
     <string name="cd_release_notes">Lihat catatan rilis di GitHub</string>
+    <string name="msg_resume_from_page">Lanjutkan dari halaman %1$d?</string>
+    <string name="action_resume">Lanjutkan</string>
+    <string name="cd_previous_page">Halaman Sebelumnya</string>
+    <string name="cd_pause">Jeda</string>
+    <string name="cd_play">Putar</string>
+    <string name="cd_stop">Berhenti</string>
+    <string name="cd_next_page">Halaman Berikutnya</string>
+    <string name="label_tts_speed">Kecepatan: %1$.1fx</string>
+    <string name="label_tts_page">Halaman: %1$d / %2$s</string>
+    <string name="settings_section_export_metadata">Ekspor Metadata</string>
+    <string name="setting_granted_folders_count">Total izin aktif: %1$d</string>
+    <string name="auto_lock_1_min">1 menit</string>
+    <string name="auto_lock_5_min">5 menit</string>
+    <string name="auto_lock_15_min">15 menit</string>
+    <string name="auto_lock_never">Tidak pernah</string>
 </resources>

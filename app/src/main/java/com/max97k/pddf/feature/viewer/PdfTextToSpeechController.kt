@@ -8,6 +8,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.max97k.pddf.domain.repository.PdfRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,9 @@ class PdfTextToSpeechController(
     val totalPages: StateFlow<Int> = _totalPages.asStateFlow()
 
     private var currentUri: String? = null
+    private var cachedPagesUri: String? = null
+    private var cachedPagesText: List<String>? = null
+    private var readJob: Job? = null
 
     init {
         tts = TextToSpeech(context, this)
@@ -72,15 +76,34 @@ class PdfTextToSpeechController(
     }
 
     fun play(uri: String, startPage: Int = 1) {
+        readJob?.cancel()
         currentUri = uri
-        _currentPage.value = startPage
-        coroutineScope.launch {
-            _totalPages.value = repository.getPageCount(uri)
-            readCurrentPage()
+        if (cachedPagesUri != uri) {
+            cachedPagesUri = uri
+            cachedPagesText = null
+        }
+        _currentPage.value = startPage.coerceAtLeast(1)
+        readJob = coroutineScope.launch {
+            val allPages = cachedPagesText ?: repository.extractAllPagesText(uri)?.also {
+                cachedPagesText = it
+            }
+            val pageCount = allPages?.size ?: repository.getPageCount(uri)
+            _totalPages.value = pageCount
+            if (pageCount > 0 && _currentPage.value > pageCount) {
+                _currentPage.value = pageCount
+            }
+            readCurrentPageInternal()
         }
     }
 
     private fun readCurrentPage() {
+        readJob?.cancel()
+        readJob = coroutineScope.launch {
+            readCurrentPageInternal()
+        }
+    }
+
+    private suspend fun readCurrentPageInternal() {
         val uri = currentUri ?: return
         val page = _currentPage.value
         if (page > _totalPages.value && _totalPages.value > 0) {
@@ -88,25 +111,28 @@ class PdfTextToSpeechController(
             return
         }
 
-        coroutineScope.launch {
-            _isPlaying.value = true
-            val text = repository.extractPageText(uri, page)
-            if (!text.isNullOrBlank()) {
-                val utteranceId = "page_$page"
-                tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-            } else {
-                // If page is empty, auto skip to next
-                nextPage()
-            }
+        _isPlaying.value = true
+        val cached = if (cachedPagesUri == uri) cachedPagesText else null
+        val text = if (cached != null && page in 1..cached.size) {
+            cached[page - 1]
+        } else {
+            repository.extractPageText(uri, page)
+        }
+        if (!text.isNullOrBlank()) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "page_$page")
+        } else {
+            nextPage()
         }
     }
 
     fun pause() {
+        readJob?.cancel()
         _isPlaying.value = false
         tts?.stop()
     }
 
     fun stop() {
+        readJob?.cancel()
         _isPlaying.value = false
         _currentPage.value = 1
         tts?.stop()
@@ -142,6 +168,8 @@ class PdfTextToSpeechController(
     }
 
     fun release() {
+        readJob?.cancel()
+        cachedPagesText = null
         tts?.stop()
         tts?.shutdown()
         tts = null

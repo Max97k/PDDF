@@ -27,7 +27,7 @@ class ExportMetadataReportUseCase @Inject constructor(
                     val escapedAuthor = escapeCsv(metadata.author)
                     writer.write(
                         "$escapedName,$escapedTitle,$escapedAuthor,${metadata.pageCount}," +
-                        "${metadata.fileSizeMb},${metadata.pdfVersion},${escapeCsv(metadata.encryptionMethod)}," +
+                        "${metadata.fileSizeMb},${escapeCsv(metadata.pdfVersion)},${escapeCsv(metadata.encryptionMethod)}," +
                         "${metadata.canPrint},${metadata.canCopy}\n"
                     )
                 }
@@ -69,10 +69,15 @@ class ExportMetadataReportUseCase @Inject constructor(
         }
     }
 
-    private fun escapeCsv(value: String): String {
-        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
-            return "\"${value.replace("\"", "\"\"")}\""
+    internal fun escapeCsv(value: String): String {
+        val neutralized = if (value.isNotEmpty() && value[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')) {
+            "'$value"
+        } else {
+            value
         }
-        return value
+        if (neutralized.contains(',') || neutralized.contains('"') || neutralized.contains('\n') || neutralized.contains('\r')) {
+            return "\"${neutralized.replace("\"", "\"\"")}\""
+        }
+        return neutralized
     }
 }

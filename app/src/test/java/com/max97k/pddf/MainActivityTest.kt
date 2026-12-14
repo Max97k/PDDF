@@ -120,7 +120,7 @@ class MainActivityTest {
         val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, intent).setup()
         val activity = controller.get()
         val viewModel: MainViewModel by activity.viewModels()
-        org.junit.Assert.assertTrue(viewModel.showPasswordListDialog.value)
+        org.junit.Assert.assertTrue(viewModel.uiState.value.showPasswordListDialog)
     }
 
     @Test
@@ -144,7 +144,7 @@ class MainActivityTest {
         val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, intent).setup()
         val activity = controller.get()
         val viewModel: MainViewModel by activity.viewModels()
-        assertEquals(listOf(stagedUri), viewModel.selectedUris.value)
+        assertEquals(listOf(stagedUri), viewModel.uiState.value.selectedUris)
     }
 
     @Test

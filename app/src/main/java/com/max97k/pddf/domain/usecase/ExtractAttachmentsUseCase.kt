@@ -95,9 +95,11 @@ class ExtractAttachmentsUseCase @Inject constructor(
                             if (fs is PDComplexFileSpecification && (fs.filename == attachmentName || name == attachmentName)) {
                                 val ef = fs.embeddedFile
                                 if (ef != null) {
-                                    pdfRepository.openSafeOutputStream(destUriString)?.use { outputStream ->
+                                    val outputStream = pdfRepository.openSafeOutputStream(destUriString)
+                                        ?: return@withContext false
+                                    outputStream.use { out ->
                                         ef.createInputStream().use { efInput ->
-                                            efInput.copyTo(outputStream)
+                                            efInput.copyTo(out)
                                         }
                                     }
                                     return@withContext true

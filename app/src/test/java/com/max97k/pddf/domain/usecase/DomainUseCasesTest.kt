@@ -163,14 +163,6 @@ class DomainUseCasesTest {
 
         override suspend fun checkEncryption(sourceUri: String): PdfEncryptionCheck = checkEncryptionResult
 
-        override suspend fun exportPageAsImage(
-            sourceUri: String,
-            pageIndex: Int,
-            outputUri: String,
-            format: android.graphics.Bitmap.CompressFormat,
-            quality: Int
-        ): Boolean = TODO()
-
 
         override suspend fun extractPages(sourceUri: String, destUri: String, pageRange: String): Result<Int> {
             return Result.success(1)
@@ -203,7 +195,6 @@ class DomainUseCasesTest {
             passwordValue: String
         ): PdfMetadata? = metadataResult
 
-        override suspend fun compressPdf(sourceUri: String, destUri: String): com.max97k.pddf.util.Result<Long> = com.max97k.pddf.util.Result.Success(100L)
         override suspend fun copy(
             sourceUri: String,
             destUri: String

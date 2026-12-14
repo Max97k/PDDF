@@ -27,9 +27,9 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,6 +71,12 @@ internal fun buildPddfReleaseNotesUrl(versionName: String): String {
     }
 }
 
+private fun openExternalUrl(context: android.content.Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {}
+}
+
 /**
  * About & What's New dialog — displays application identity, version,
  * Google Play in-app update checker, open-source project repository link, and release changelog.
@@ -93,22 +99,11 @@ fun AboutDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.version_info, versionName),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
             Column(
@@ -116,11 +111,11 @@ fun AboutDialog(
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
             ) {
-                // In-App Update Checking Card
-                ElevatedCard(
+                // In-App Update Checking Card (opaque surfaceContainerLow prevents elevation shadow bleed)
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     )
                 ) {
                     Column(
@@ -130,13 +125,14 @@ fun AboutDialog(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = stringResource(R.string.version_info, versionName),
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
                             )
                             when (appUpdateStatus) {
                                 is AppUpdateStatus.Checking -> {
@@ -155,8 +151,8 @@ fun AboutDialog(
                                 is AppUpdateStatus.Available -> {
                                     FilledTonalButton(
                                         onClick = onStartUpdate,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(32.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.SystemUpdate,
@@ -180,8 +176,8 @@ fun AboutDialog(
                                 is AppUpdateStatus.Downloaded -> {
                                     Button(
                                         onClick = onCompleteUpdate,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(32.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Text(
                                             text = stringResource(R.string.btn_restart_update),
@@ -199,8 +195,8 @@ fun AboutDialog(
                                 is AppUpdateStatus.Failed -> {
                                     TextButton(
                                         onClick = onCheckForUpdates,
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(32.dp)
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                        modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.Refresh,
@@ -218,8 +214,8 @@ fun AboutDialog(
                                 is AppUpdateStatus.Idle -> {
                                     OutlinedButton(
                                         onClick = onCheckForUpdates,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(32.dp)
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
                                             Icons.Default.Refresh,
@@ -256,12 +252,7 @@ fun AboutDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedButton(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Max97k/PDDF"))
-                        try {
-                            context.startActivity(intent)
-                        } catch (_: Exception) {}
-                    },
+                    onClick = { openExternalUrl(context, "https://github.com/Max97k/PDDF") },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
@@ -288,24 +279,10 @@ fun AboutDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PDDF_PRIVACY_POLICY_URL))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    ) {
+                    OutlinedButton(onClick = { openExternalUrl(context, PDDF_PRIVACY_POLICY_URL) }) {
                         Text(stringResource(R.string.btn_privacy_policy))
                     }
-                    OutlinedButton(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PDDF_LICENSE_URL))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    ) {
+                    OutlinedButton(onClick = { openExternalUrl(context, PDDF_LICENSE_URL) }) {
                         Text(stringResource(R.string.btn_apache_license))
                     }
                     OutlinedButton(
@@ -330,14 +307,7 @@ fun AboutDialog(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    IconButton(
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(buildPddfReleaseNotesUrl(versionName)))
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {}
-                        }
-                    ) {
+                    IconButton(onClick = { openExternalUrl(context, buildPddfReleaseNotesUrl(versionName)) }) {
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
                             contentDescription = stringResource(R.string.cd_release_notes),

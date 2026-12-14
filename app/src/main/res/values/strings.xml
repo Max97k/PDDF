@@ -308,8 +308,13 @@
     <string name="setting_export_json_title">Export to JSON</string>
     <string name="setting_export_json_desc">Export metadata for recently processed files</string>
     <string name="setting_granted_folders_title">Granted Storage Folders</string>
+    <string name="setting_granted_folders_count">Total active permissions: %1$d</string>
     <string name="setting_auto_lock_title">Auto-Lock Duration</string>
     <string name="cd_select_auto_lock">Select Auto-Lock Duration</string>
+    <string name="auto_lock_1_min">1 min</string>
+    <string name="auto_lock_5_min">5 min</string>
+    <string name="auto_lock_15_min">15 min</string>
+    <string name="auto_lock_never">Never</string>
 
     <!-- Stamp Page Numbers Dialog -->
     <string name="title_configure_page_numbers">Configure Page Numbers</string>
@@ -327,4 +332,16 @@
     <string name="oss_licenses_dialog_title">Open Source Licenses</string>
     <string name="oss_licenses_empty">No bundled third-party license metadata found.</string>
     <string name="cd_release_notes">View release notes on GitHub</string>
+
+    <!-- Viewer Reading Progress & TTS -->
+    <string name="msg_resume_from_page">Resume from page %1$d?</string>
+    <string name="action_resume">Resume</string>
+    <string name="cd_previous_page">Previous Page</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_stop">Stop</string>
+    <string name="cd_next_page">Next Page</string>
+    <string name="label_tts_speed">Speed: %1$.1fx</string>
+    <string name="label_tts_page">Page: %1$d / %2$s</string>
+    <string name="settings_section_export_metadata">Export Metadata</string>
 </resources>

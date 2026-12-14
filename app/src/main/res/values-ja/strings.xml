@@ -325,4 +325,19 @@
     <string name="oss_licenses_dialog_title">オープンソースライセンス</string>
     <string name="oss_licenses_empty">同梱されたサードパーティライセンス情報が見つかりません。</string>
     <string name="cd_release_notes">GitHubでリリースノートを表示</string>
+    <string name="msg_resume_from_page">%1$dページから再開しますか？</string>
+    <string name="action_resume">再開</string>
+    <string name="cd_previous_page">前のページ</string>
+    <string name="cd_pause">一時停止</string>
+    <string name="cd_play">再生</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_next_page">次のページ</string>
+    <string name="label_tts_speed">速度: %1$.1fx</string>
+    <string name="label_tts_page">ページ: %1$d / %2$s</string>
+    <string name="settings_section_export_metadata">メタデータをエクスポート</string>
+    <string name="setting_granted_folders_count">有効な権限の合計：%1$d</string>
+    <string name="auto_lock_1_min">1 分</string>
+    <string name="auto_lock_5_min">5 分</string>
+    <string name="auto_lock_15_min">15 分</string>
+    <string name="auto_lock_never">なし</string>
 </resources>

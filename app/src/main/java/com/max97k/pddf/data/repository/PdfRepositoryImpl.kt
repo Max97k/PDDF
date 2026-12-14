@@ -3,48 +3,61 @@
 package com.max97k.pddf.data.repository
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.system.Os
 import androidx.core.content.FileProvider
 import com.max97k.pddf.DecryptStatus
 import com.max97k.pddf.PdfMetadata
+import com.max97k.pddf.SignatureInfo
 import com.max97k.pddf.di.IoDispatcher
 import com.max97k.pddf.domain.repository.PdfEncryptionCheck
 import com.max97k.pddf.domain.repository.PdfRepository
-import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
-import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
-import com.max97k.pddf.util.MemoryUtils
+import com.max97k.pddf.domain.usecase.AnalyzePdfFontsUseCase
+import com.max97k.pddf.domain.usecase.PdfAttachment
+import com.max97k.pddf.feature.viewer.OutlineItem
 import com.max97k.pddf.util.FileUtils
-import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.max97k.pddf.SignatureInfo
-import com.tom_roush.pdfbox.cos.COSBase
+import com.max97k.pddf.util.MemoryUtils
+import com.max97k.pddf.util.PageRangeParser
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
-import com.tom_roush.pdfbox.filter.FilterFactory
-import java.security.MessageDigest
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDNameTreeNode
+import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.util.Matrix
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import org.bouncycastle.cert.X509CertificateHolder
 import org.bouncycastle.cms.CMSProcessableByteArray
 import org.bouncycastle.cms.CMSSignedData
 import org.bouncycastle.cms.jcajce.JcaSimpleSignerInfoVerifierBuilder
 import org.bouncycastle.util.Selector
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
 import java.util.Locale
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.io.InputStream
-import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
@@ -54,81 +67,106 @@ import javax.inject.Singleton
 open class PdfRepositoryImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val analyzePdfFontsUseCase: com.max97k.pddf.domain.usecase.AnalyzePdfFontsUseCase = com.max97k.pddf.domain.usecase.AnalyzePdfFontsUseCase()
+    private val analyzePdfFontsUseCase: AnalyzePdfFontsUseCase = AnalyzePdfFontsUseCase()
 ) : PdfRepository {
 
-    private fun parseUri(uriString: String): Uri {
-        return if (uriString.startsWith("content://") || uriString.startsWith("file:///")) {
-            Uri.parse(uriString)
-        } else if (uriString.startsWith("file://")) {
-            val rawPath = uriString.removePrefix("file://")
-            Uri.fromFile(File(rawPath))
+    companion object {
+        private const val IN_MEMORY_BATCH_LIMIT_BYTES = 25L * 1024L * 1024L
+        private const val MAX_ZIP_BOMB_EXPANSION = 100L
+        private const val MAX_ZIP_BOMB_DECODED_BYTES = 100L * 1024L * 1024L
+        private const val MAX_SIG_VERIFY_BYTES = 50L * 1024L * 1024L
+    }
 
+    private fun parseUri(uriString: String): Uri = when {
+        uriString.startsWith("content://") || uriString.startsWith("file:///") -> Uri.parse(uriString)
+        uriString.startsWith("file://") -> Uri.fromFile(File(uriString.removePrefix("file://")))
+        else -> Uri.fromFile(File(uriString))
+    }
 
-        } else {
-            Uri.fromFile(File(uriString))
+    private fun isUnsupportedCryptoError(msg: String): Boolean =
+        msg.contains("security handler") ||
+            msg.contains("cryptfilter") ||
+            msg.contains("certificate") ||
+            msg.contains("public key") ||
+            msg.contains("unsupported") ||
+            msg.contains("filter") ||
+            msg.contains("drm") ||
+            msg.contains("algorithm")
+
+    private fun isPasswordError(e: Exception): Boolean {
+        if (e is InvalidPasswordException) return true
+        val msg = e.message?.lowercase() ?: return false
+        return msg.contains("password") || msg.contains("incorrect password") || msg.contains("password is required")
+    }
+
+    private fun loadDocument(
+        sourceUri: String,
+        password: String? = null,
+        fileSizeBytes: Long = FileUtils.getFileSize(context, parseUri(sourceUri))
+    ): PDDocument? {
+        val memSetting = MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
+        return try {
+            openSafeInputStream(sourceUri)?.use { input ->
+                if (password != null) PDDocument.load(input.buffered(), password, memSetting)
+                else PDDocument.load(input.buffered(), memSetting)
+            }
+        } catch (e: Exception) {
+            if (e.message?.contains("xref", ignoreCase = true) == true) {
+                openSafeInputStream(sourceUri)?.use { fallback ->
+                    val mainMem = MemoryUsageSetting.setupMainMemoryOnly()
+                    if (password != null) PDDocument.load(fallback.buffered(), password, mainMem)
+                    else PDDocument.load(fallback.buffered(), mainMem)
+                }
+            } else {
+                throw e
+            }
+        }
+    }
+
+    private fun loadDocumentFromSource(
+        cachedBytes: ByteArray?,
+        cachedFile: File?,
+        password: String,
+        memSetting: MemoryUsageSetting
+    ): PDDocument = when {
+        cachedBytes != null -> PDDocument.load(ByteArrayInputStream(cachedBytes), password, memSetting)
+        cachedFile != null -> PDDocument.load(cachedFile, password, memSetting)
+        else -> throw IOException("No source available")
+    }
+
+    private inline fun saveAtomically(
+        destUri: String,
+        tempPrefix: String,
+        writeAction: (OutputStream) -> Unit
+    ): Boolean {
+        val tempFile = File.createTempFile(tempPrefix, ".pdf", context.cacheDir).apply { deleteOnExit() }
+        return try {
+            tempFile.outputStream().buffered().use { writeAction(it) }
+            atomicReplace(tempFile, destUri)
+        } finally {
+            if (tempFile.exists()) {
+                FileUtils.secureDelete(tempFile)
+            }
         }
     }
 
     override suspend fun checkEncryption(sourceUri: String): PdfEncryptionCheck = withContext(ioDispatcher) {
-        val inputStream = try {
-            openSafeInputStream(sourceUri)
-        } catch (_: Exception) {
-            null
-        } ?: return@withContext PdfEncryptionCheck.Error("Unable to open file stream")
-
-        var isEncrypted = false
-        val fileSizeBytes = FileUtils.getFileSize(context, parseUri(sourceUri))
         try {
-            inputStream.use { input ->
-                var doc: PDDocument? = null
-                try {
-                    doc = PDDocument.load(
-                        input.buffered(),
-                        MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
-                    )
-                } catch (e: Exception) {
-                    if (e.message?.contains("xref", ignoreCase = true) == true) {
-                        try {
-                            openSafeInputStream(sourceUri)?.use { fallbackInput ->
-                                doc = PDDocument.load(
-                                    fallbackInput.buffered(),
-                                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly()
-                                )
-                            }
-                        } catch (_: Exception) {}
-                    } else throw e
-                }
-                doc?.use {
-                    sanitizePdf(it)
-                    isEncrypted = it.isEncrypted
-                }
+            val doc = loadDocument(sourceUri)
+                ?: return@withContext PdfEncryptionCheck.Error("Unable to open file stream")
+            var isEncrypted = false
+            doc.use {
+                sanitizePdf(it)
+                isEncrypted = it.isEncrypted
             }
-        } catch (_: InvalidPasswordException) {
-            isEncrypted = true
+            if (isEncrypted) PdfEncryptionCheck.Encrypted else PdfEncryptionCheck.NotEncrypted
         } catch (e: Exception) {
             val msg = e.message?.lowercase() ?: ""
-            if (msg.contains("password") || msg.contains("incorrect password") || msg.contains("password is required")) {
-                isEncrypted = true
-            } else if (msg.contains("security handler") ||
-                msg.contains("cryptfilter") ||
-                msg.contains("certificate") ||
-                msg.contains("public key") ||
-                msg.contains("unsupported") ||
-                msg.contains("filter") ||
-                msg.contains("drm") ||
-                msg.contains("algorithm")
-            ) {
-                return@withContext PdfEncryptionCheck.Error("Unsupported encryption/DRM")
-            } else {
-                return@withContext PdfEncryptionCheck.Error("Corrupted PDF header or file")
+            when {
+                isPasswordError(e) -> PdfEncryptionCheck.Encrypted
+                isUnsupportedCryptoError(msg) -> PdfEncryptionCheck.Error("Unsupported encryption/DRM")
+                else -> PdfEncryptionCheck.Error("Corrupted PDF header or file")
             }
-        }
-
-        if (isEncrypted) {
-            PdfEncryptionCheck.Encrypted
-        } else {
-            PdfEncryptionCheck.NotEncrypted
         }
     }
 
@@ -137,8 +175,7 @@ open class PdfRepositoryImpl @Inject constructor(
         destUri: String,
         passwordChars: CharArray
     ): DecryptStatus = withContext(ioDispatcher) {
-        val pwd = String(passwordChars)
-        decrypt(sourceUri, destUri, pwd)
+        decrypt(sourceUri, destUri, String(passwordChars))
     }
 
     override suspend fun decrypt(
@@ -146,115 +183,100 @@ open class PdfRepositoryImpl @Inject constructor(
         destUri: String,
         passwordValue: String
     ): DecryptStatus = withContext(ioDispatcher) {
-        // 1. Check if unencrypted
         val fileSizeBytes = FileUtils.getFileSize(context, parseUri(sourceUri))
-        try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                var docWithoutPass: PDDocument? = null
-                try {
-                    docWithoutPass = PDDocument.load(
-                        inputStream.buffered(),
-                        MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
-                    )
-                } catch (e: Exception) {
-                    if (e.message?.contains("xref", ignoreCase = true) == true) {
-                        try {
-                            openSafeInputStream(sourceUri)?.use { fallbackInput ->
-                                docWithoutPass = PDDocument.load(
-                                    fallbackInput.buffered(),
-                                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly()
-                                )
-                            }
-                        } catch (_: Exception) {}
-                    }
-                }
-                docWithoutPass?.use {
-                    sanitizePdf(it)
-                    if (!it.isEncrypted) {
-                        val copySucceeded = copy(sourceUri, destUri)
-                        return@withContext if (copySucceeded) {
-                            DecryptStatus.NOT_ENCRYPTED
-                        } else {
-                            DecryptStatus.ERROR
-                        }
-                    }
-                }
-            }
-        } catch (_: Exception) {
-            // Ignore pre-check exception
-        }
-
-        // 2. Candidate passwords
-        val candidatePasswords = if (passwordValue != passwordValue.uppercase()) {
+        val candidates = if (passwordValue != passwordValue.uppercase()) {
             listOf(passwordValue, passwordValue.uppercase())
         } else {
             listOf(passwordValue)
         }
 
-        var lastException: Exception? = null
-        for (pwd in candidatePasswords) {
+        var lastPasswordException: Exception? = null
+        for (pwd in candidates) {
             try {
-                openSafeInputStream(sourceUri)?.use { inputStream ->
-                    PDDocument.load(
-                        inputStream.buffered(),
-                        pwd,
-                        MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
-                    ).use { document ->
-                        sanitizePdf(document)
-                        if (!document.isEncrypted) {
-                            return@withContext DecryptStatus.NOT_ENCRYPTED
-                        }
-                        document.setAllSecurityToBeRemoved(true)
-
-                        val tempFile = File.createTempFile("decrypt_tmp_", ".pdf", context.cacheDir)
-                        try {
-                            tempFile.outputStream().buffered().use { outputStream ->
-                                document.save(outputStream)
-                            }
-                            if (atomicReplace(tempFile, destUri)) {
-                                return@withContext DecryptStatus.SUCCESS
-                            } else {
-                                return@withContext DecryptStatus.ERROR
-                            }
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            return@withContext DecryptStatus.ERROR
-                        } finally {
-                            if (tempFile.exists()) {
-                                FileUtils.secureDelete(tempFile)
-                            }
-                        }
+                val doc = loadDocument(sourceUri, password = pwd, fileSizeBytes = fileSizeBytes)
+                    ?: return@withContext DecryptStatus.ERROR
+                doc.use { document ->
+                    sanitizePdf(document)
+                    if (!document.isEncrypted) {
+                        val copied = copy(sourceUri, destUri)
+                        return@withContext if (copied) DecryptStatus.NOT_ENCRYPTED else DecryptStatus.ERROR
                     }
+                    document.setAllSecurityToBeRemoved(true)
+                    val saved = saveAtomically(destUri, "decrypt_tmp_") { document.save(it) }
+                    return@withContext if (saved) DecryptStatus.SUCCESS else DecryptStatus.ERROR
                 }
-            } catch (e: InvalidPasswordException) {
-                lastException = e
-                continue
             } catch (e: Exception) {
-                val msg = e.message?.lowercase() ?: ""
-                if (msg.contains("password") || msg.contains("incorrect password") || msg.contains("password is required")) {
-                    lastException = e
+                if (isPasswordError(e)) {
+                    lastPasswordException = e
                     continue
                 }
-                return@withContext when {
-                    msg.contains("security handler") ||
-                    msg.contains("cryptfilter") ||
-                    msg.contains("certificate") ||
-                    msg.contains("public key") ||
-                    msg.contains("unsupported") ||
-                    msg.contains("filter") ||
-                    msg.contains("drm") ||
-                    msg.contains("algorithm") ->
-                        DecryptStatus.UNSUPPORTED_ENCRYPTION
-                    else ->
-                        DecryptStatus.ERROR
+                val msg = e.message?.lowercase() ?: ""
+                return@withContext if (isUnsupportedCryptoError(msg)) {
+                    DecryptStatus.UNSUPPORTED_ENCRYPTION
+                } else {
+                    DecryptStatus.ERROR
                 }
             }
         }
 
-        if (lastException != null) {
-            return@withContext DecryptStatus.WRONG_PASSWORD
+        if (lastPasswordException != null) DecryptStatus.WRONG_PASSWORD else DecryptStatus.ERROR
+    }
+
+    override suspend fun decryptWithCandidates(
+        sourceUri: String,
+        destUri: String,
+        candidates: List<CharArray>
+    ): Pair<DecryptStatus, Int> = withContext(ioDispatcher) {
+        if (candidates.isEmpty()) return@withContext DecryptStatus.WRONG_PASSWORD to -1
+
+        val fileSizeBytes = FileUtils.getFileSize(context, parseUri(sourceUri))
+        val memSetting = MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
+        var cachedBytes: ByteArray? = null
+        var cachedFile: File? = null
+
+        try {
+            val input = openSafeInputStream(sourceUri) ?: return@withContext DecryptStatus.ERROR to -1
+            if (fileSizeBytes in 0..IN_MEMORY_BATCH_LIMIT_BYTES) {
+                cachedBytes = input.use { it.readBytes() }
+            } else {
+                cachedFile = File.createTempFile("batch_src_", ".pdf", context.cacheDir)
+                input.use { src ->
+                    cachedFile!!.outputStream().buffered().use { dst -> src.copyTo(dst) }
+                }
+            }
+
+            for ((candidateIndex, chars) in candidates.withIndex()) {
+                ensureActive()
+                val rawPwd = String(chars)
+                val variants = if (rawPwd != rawPwd.uppercase()) listOf(rawPwd, rawPwd.uppercase()) else listOf(rawPwd)
+                for (pwd in variants) {
+                    try {
+                        loadDocumentFromSource(cachedBytes, cachedFile, pwd, memSetting).use { document ->
+                            sanitizePdf(document)
+                            if (!document.isEncrypted) {
+                                val copied = copy(sourceUri, destUri)
+                                return@withContext (if (copied) DecryptStatus.NOT_ENCRYPTED else DecryptStatus.ERROR) to -1
+                            }
+                            document.setAllSecurityToBeRemoved(true)
+                            val saved = saveAtomically(destUri, "decrypt_tmp_") { document.save(it) }
+                            return@withContext (if (saved) DecryptStatus.SUCCESS else DecryptStatus.ERROR) to candidateIndex
+                        }
+                    } catch (e: Exception) {
+                        if (isPasswordError(e)) continue
+                        val msg = e.message?.lowercase() ?: ""
+                        val status = if (isUnsupportedCryptoError(msg)) DecryptStatus.UNSUPPORTED_ENCRYPTION else DecryptStatus.ERROR
+                        return@withContext status to -1
+                    }
+                }
+            }
+            DecryptStatus.WRONG_PASSWORD to -1
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            DecryptStatus.ERROR to -1
+        } finally {
+            cachedBytes?.fill(0)
+            cachedFile?.let { if (it.exists()) FileUtils.secureDelete(it) }
         }
-        DecryptStatus.ERROR
     }
 
     private fun atomicReplace(sourceFile: File, targetUriString: String): Boolean {
@@ -268,46 +290,10 @@ open class PdfRepositoryImpl @Inject constructor(
                 } catch (_: Exception) {}
             }
             openSafeOutputStream(targetUriString)?.use { outputStream ->
-                sourceFile.inputStream().use { inputStream ->
-                    inputStream.copyTo(outputStream)
-                }
+                sourceFile.inputStream().use { it.copyTo(outputStream) }
                 true
             } ?: false
-        } catch (e: Exception) {
-            e.printStackTrace()
-            false
-        }
-    }
-
-    override suspend fun exportPageAsImage(
-        sourceUri: String,
-        pageIndex: Int,
-        outputUri: String,
-        format: android.graphics.Bitmap.CompressFormat,
-        quality: Int
-    ): Boolean = withContext(ioDispatcher) {
-        try {
-            var success = false
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val document = PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                )
-                document.use { doc ->
-                    if (pageIndex in 0 until doc.numberOfPages) {
-                        val renderer = com.tom_roush.pdfbox.rendering.PDFRenderer(doc)
-                        val bitmap = renderer.renderImageWithDPI(pageIndex, 300f, com.tom_roush.pdfbox.rendering.ImageType.RGB)
-
-                        openSafeOutputStream(outputUri)?.use { outputStream ->
-                            success = bitmap.compress(format, quality, outputStream)
-                        }
-                        bitmap.recycle()
-                    }
-                }
-            }
-            success
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             false
         }
     }
@@ -315,55 +301,42 @@ open class PdfRepositoryImpl @Inject constructor(
     override suspend fun getOutline(
         sourceUri: String,
         passwordValue: String
-    ): List<com.max97k.pddf.feature.viewer.OutlineItem> = withContext(ioDispatcher) {
-        val result = mutableListOf<com.max97k.pddf.feature.viewer.OutlineItem>()
+    ): List<OutlineItem> = withContext(ioDispatcher) {
+        val result = mutableListOf<OutlineItem>()
         try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val doc = try {
-                    PDDocument.load(
-                        inputStream.buffered(),
-                        passwordValue,
-                        com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                    )
-                } catch (_: Exception) {
-                    null
+            loadDocument(sourceUri, password = passwordValue)?.use { document ->
+                val documentOutline = document.documentCatalog.documentOutline ?: return@use
+                val pageIndexMap = HashMap<COSDictionary, Int>(document.numberOfPages)
+                for (i in 0 until document.numberOfPages) {
+                    pageIndexMap[document.getPage(i).cosObject] = i
                 }
-                doc?.use { document ->
-                    val documentOutline = document.documentCatalog.documentOutline
-                    if (documentOutline != null) {
-                        fun traverse(item: com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem): com.max97k.pddf.feature.viewer.OutlineItem {
-                            var pageIndex = -1
-                            try {
-                                val page = item.findDestinationPage(document)
-                                if (page != null) {
-                                    pageIndex = document.pages.indexOf(page)
-                                }
-                            } catch (_: Exception) {}
 
-                            val children = mutableListOf<com.max97k.pddf.feature.viewer.OutlineItem>()
-                            var child = item.firstChild
-                            while (child != null) {
-                                children.add(traverse(child))
-                                child = child.nextSibling
-                            }
-                            return com.max97k.pddf.feature.viewer.OutlineItem(
-                                title = item.title ?: "Untitled",
-                                pageIndex = pageIndex,
-                                children = children
-                            )
-                        }
-
-                        var current = documentOutline.firstChild
-                        while (current != null) {
-                            result.add(traverse(current))
-                            current = current.nextSibling
-                        }
+                fun traverse(item: PDOutlineItem): OutlineItem {
+                    val pageIndex = try {
+                        item.findDestinationPage(document)?.let { pageIndexMap[it.cosObject] } ?: -1
+                    } catch (_: Exception) {
+                        -1
                     }
+                    val children = mutableListOf<OutlineItem>()
+                    var child = item.firstChild
+                    while (child != null) {
+                        children.add(traverse(child))
+                        child = child.nextSibling
+                    }
+                    return OutlineItem(
+                        title = item.title ?: "Untitled",
+                        pageIndex = pageIndex,
+                        children = children
+                    )
+                }
+
+                var current = documentOutline.firstChild
+                while (current != null) {
+                    result.add(traverse(current))
+                    current = current.nextSibling
                 }
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        } catch (_: Exception) {}
         result
     }
 
@@ -373,42 +346,22 @@ open class PdfRepositoryImpl @Inject constructor(
         newPasswordChars: CharArray,
         keyLength: Int
     ): Result<Unit> = withContext(ioDispatcher) {
-        val tempFile = File.createTempFile("reencrypt_tmp_", ".pdf", context.cacheDir)
         try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                ).use { document ->
-
-                    val ap = AccessPermission()
-                    // Set all permissions to true by default or user choice, here we just use defaults.
-
-                    val newPasswordString = String(newPasswordChars)
-                    val spp = StandardProtectionPolicy(newPasswordString, newPasswordString, ap)
-                    spp.encryptionKeyLength = keyLength
-
-                    document.protect(spp)
-
-                    tempFile.outputStream().buffered().use { outputStream ->
-                        document.save(outputStream)
-                    }
+            val doc = loadDocument(sourceUri)
+                ?: return@withContext Result.failure(Exception("Unable to open source stream: $sourceUri"))
+            val saved = doc.use { document ->
+                val spp = StandardProtectionPolicy(String(newPasswordChars), String(newPasswordChars), AccessPermission()).apply {
+                    encryptionKeyLength = keyLength
                 }
-            } ?: return@withContext Result.failure(Exception("Unable to open source stream: $sourceUri"))
-
-            if (atomicReplace(tempFile, destUri)) {
-                Result.success(Unit)
-            } else {
-                Result.failure(Exception("Failed to write to destination: $destUri"))
+                document.protect(spp)
+                saveAtomically(destUri, "reencrypt_tmp_") { document.save(it) }
             }
+            if (saved) Result.success(Unit)
+            else Result.failure(Exception("Failed to write to destination: $destUri"))
         } catch (e: Exception) {
-            e.printStackTrace()
             Result.failure(e)
         } finally {
             MemoryUtils.wipe(newPasswordChars)
-            if (tempFile.exists()) {
-                FileUtils.secureDelete(tempFile)
-            }
         }
     }
 
@@ -416,321 +369,126 @@ open class PdfRepositoryImpl @Inject constructor(
         sourceUri: String,
         passwordValue: String
     ): PdfMetadata? = withContext(ioDispatcher) {
-        var sizeMb = 0.0
+        val uri = parseUri(sourceUri)
+        val fileSizeBytes = FileUtils.getFileSize(context, uri)
+        val sizeMb = if (fileSizeBytes > 0) fileSizeBytes.toDouble() / (1024 * 1024) else 0.0
+
         try {
-            val uri = parseUri(sourceUri)
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
-                sizeMb = fd.statSize.toDouble() / (1024 * 1024)
-            }
-        } catch (_: Exception) {}
-
-        val fileSizeBytes = FileUtils.getFileSize(context, parseUri(sourceUri))
-        try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                var doc: PDDocument? = null
-                try {
-                    doc = PDDocument.load(
-                        inputStream.buffered(),
-                        passwordValue,
-                        MemoryUtils.getOptimalMemorySetting(fileSizeBytes)
-                    )
-                } catch (e: Exception) {
-                    if (e.message?.contains("xref", ignoreCase = true) == true) {
-                        try {
-                            openSafeInputStream(sourceUri)?.use { fallbackStream ->
-                                doc = PDDocument.load(
-                                    fallbackStream.buffered(),
-                                    passwordValue,
-                                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly()
-                                )
-                            }
-                        } catch (_: Exception) {}
-                    }
+            val doc = loadDocument(sourceUri, password = passwordValue, fileSizeBytes = fileSizeBytes)
+                ?: return@withContext null
+            doc.use {
+                sanitizePdf(it)
+                val info = it.documentInformation
+                val enc = it.encryption
+                val encMethod = when {
+                    enc != null -> "${enc.filter} ${enc.length}-bit"
+                    it.isEncrypted -> "Standard Encrypted"
+                    else -> "None"
                 }
-                doc?.use {
-                    sanitizePdf(it)
-                    val info = it.documentInformation
-                    val title = info?.title ?: "Unknown"
-                    val author = info?.author ?: "Unknown"
-                    val pages = it.numberOfPages
-                    val enc = it.encryption
-                    val encMethod = if (enc != null) "${enc.filter} ${enc.length}-bit" else if (it.isEncrypted) "Standard Encrypted" else "None"
-                    val perm = it.currentAccessPermission
-                    val canPrint = perm?.canPrint() ?: true
-                    val canCopy = perm?.canExtractContent() ?: true
-                    val pdfVersion = it.version.toString()
-                    val version = it.version
+                val perm = it.currentAccessPermission
 
-                    val signatures = mutableListOf<SignatureInfo>()
-                    try {
-                        val sigDicts = it.signatureDictionaries
-                        val signedFileBytes: ByteArray? = if (sigDicts.isNotEmpty() && fileSizeBytes <= 50L * 1024L * 1024L) {
-                            openSafeInputStream(sourceUri)?.use { s -> s.readBytes() }
-                        } else null
-                        val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
-                        for (sig in sigDicts) {
-                            val name = sig.name ?: "Unknown"
-                            val reason = sig.reason ?: "Unknown"
-                            val location = sig.location ?: "Unknown"
-                            val dateStr = sig.signDate?.let { date -> sdf.format(date.time) } ?: "Unknown"
+                val signatures = extractSignatures(it, sourceUri, fileSizeBytes)
+                val attachments = extractAttachmentMetadata(it)
+                val fontDiagnostics = analyzePdfFontsUseCase.analyze(it)
 
-                            var isValid = false
-                            var certSubject = "Unknown"
-                            var certIssuer = "Unknown"
-
-                            try {
-                                val contents = sig.contents
-                                val signedContent = if (signedFileBytes != null) sig.getSignedContent(signedFileBytes) else null
-
-                                if (contents != null && signedContent != null) {
-                                    val cms = CMSSignedData(CMSProcessableByteArray(signedContent), contents)
-                                    val signers = cms.signerInfos.signers
-                                    val certificates = cms.certificates
-
-                                    for (signer in signers) {
-                                        @Suppress("UNCHECKED_CAST")
-                                        val selector = signer.sid as? Selector<X509CertificateHolder>
-                                        val certCollection = if (selector != null) certificates.getMatches(selector) else certificates.getMatches(null)
-
-                                        for (certHolder in certCollection) {
-                                            val holder = certHolder as? X509CertificateHolder ?: continue
-                                            val certFactory = CertificateFactory.getInstance("X.509")
-                                            val cert = certFactory.generateCertificate(ByteArrayInputStream(holder.encoded)) as X509Certificate
-
-                                            certSubject = cert.subjectDN?.name ?: "Unknown"
-                                            certIssuer = cert.issuerDN?.name ?: "Unknown"
-
-                                            val verifier = JcaSimpleSignerInfoVerifierBuilder().build(cert)
-                                            if (signer.verify(verifier)) {
-                                                isValid = true
-                                                break
-                                            }
-                                        }
-                                        if (isValid) break
-                                    }
-                                }
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-
-                            signatures.add(
-                                SignatureInfo(
-                                    signerName = name,
-                                    signingDate = dateStr,
-                                    reason = reason,
-                                    location = location,
-                                    isValid = isValid,
-                                    certificateSubject = certSubject,
-                                    certificateIssuer = certIssuer
-                                )
-                            )
-                        }
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-
-                    val attachments = mutableListOf<com.max97k.pddf.domain.usecase.PdfAttachment>()
-                    try {
-                        val names = it.documentCatalog.names
-                        val embeddedFiles = names?.embeddedFiles
-                        if (embeddedFiles != null) {
-                            val namesMap = mutableMapOf<String, Any>()
-                            fun extractNames(treeNode: com.tom_roush.pdfbox.pdmodel.common.PDNameTreeNode<*>) {
-                                if (treeNode.names != null) {
-                                    namesMap.putAll(treeNode.names)
-                                }
-                                if (treeNode.kids != null) {
-                                    for (kid in treeNode.kids) {
-                                        extractNames(kid)
-                                    }
-                                }
-                            }
-                            extractNames(embeddedFiles)
-                            for ((name, fs) in namesMap) {
-                                if (fs is com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification) {
-                                    val ef = fs.embeddedFile
-                                    if (ef != null) {
-                                        val size = ef.size.toLong()
-                                        val subtype = ef.subtype ?: "application/octet-stream"
-                                        attachments.add(com.max97k.pddf.domain.usecase.PdfAttachment(fs.filename ?: name, size, subtype))
-                                    }
-                                }
-                            }
-                        }
-                    } catch (e: Exception) {
-                        // ignore extraction errors for metadata
-                    }
-
-                    val fontDiagnostics = analyzePdfFontsUseCase.analyze(it)
-
-                    return@withContext PdfMetadata(
-                        title = title,
-                        author = author,
-                        pageCount = pages,
-                        fileSizeMb = sizeMb,
-                        pdfVersion = pdfVersion,
-                        encryptionMethod = encMethod,
-                        canPrint = canPrint,
-                        canCopy = canCopy,
-                        signatures = signatures,
-                        attachments = attachments,
-                        fonts = fontDiagnostics.fonts,
-                        hasMissingNonEmbeddedSystemFonts = fontDiagnostics.hasMissingNonEmbeddedSystemFonts,
-                        version = version
-                    )
-                }
+                PdfMetadata(
+                    title = info?.title ?: "Unknown",
+                    author = info?.author ?: "Unknown",
+                    pageCount = it.numberOfPages,
+                    fileSizeMb = sizeMb,
+                    pdfVersion = it.version.toString(),
+                    encryptionMethod = encMethod,
+                    canPrint = perm?.canPrint() ?: true,
+                    canCopy = perm?.canExtractContent() ?: true,
+                    signatures = signatures,
+                    attachments = attachments,
+                    fonts = fontDiagnostics.fonts,
+                    hasMissingNonEmbeddedSystemFonts = fontDiagnostics.hasMissingNonEmbeddedSystemFonts,
+                    version = it.version
+                )
             }
         } catch (_: Exception) {
             null
         }
     }
 
-
-    override suspend fun compressPdf(
-        sourceUri: String,
-        destUri: String
-    ): com.max97k.pddf.util.Result<Long> = withContext(ioDispatcher) {
-        var originalSize = 0L
+    private fun extractSignatures(doc: PDDocument, sourceUri: String, fileSizeBytes: Long): List<SignatureInfo> {
+        val signatures = mutableListOf<SignatureInfo>()
         try {
-            val uri = parseUri(sourceUri)
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
-                originalSize = fd.statSize
-            }
-        } catch (e: Exception) {
-            return@withContext com.max97k.pddf.util.Result.Error(e, "Could not determine original size")
-        }
+            val sigDicts = doc.signatureDictionaries
+            if (sigDicts.isEmpty()) return signatures
+            val signedFileBytes = if (fileSizeBytes <= MAX_SIG_VERIFY_BYTES) {
+                openSafeInputStream(sourceUri)?.use { it.readBytes() }
+            } else null
+            val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
 
-        if (originalSize == 0L) {
-             val file = if (sourceUri.startsWith("file://")) File(parseUri(sourceUri).path ?: sourceUri) else File(sourceUri)
-             if (file.exists()) {
-                 originalSize = file.length()
-             } else {
-                 return@withContext com.max97k.pddf.util.Result.Error(Exception("File not found"), "File not found")
-             }
-        }
+            for (sig in sigDicts) {
+                var isValid = false
+                var certSubject = "Unknown"
+                var certIssuer = "Unknown"
+                try {
+                    val contents = sig.contents
+                    val signedContent = signedFileBytes?.let { sig.getSignedContent(it) }
+                    if (contents != null && signedContent != null) {
+                        val cms = CMSSignedData(CMSProcessableByteArray(signedContent), contents)
+                        val certificates = cms.certificates
+                        val certFactory = CertificateFactory.getInstance("X.509")
+                        for (signer in cms.signerInfos.signers) {
+                            @Suppress("UNCHECKED_CAST")
+                            val selector = signer.sid as? Selector<X509CertificateHolder>
+                            val matches = if (selector != null) certificates.getMatches(selector) else certificates.getMatches(null)
+                            for (holder in matches) {
+                                val x509Holder = holder as? X509CertificateHolder ?: continue
+                                val cert = certFactory.generateCertificate(ByteArrayInputStream(x509Holder.encoded)) as X509Certificate
+                                certSubject = cert.subjectDN?.name ?: "Unknown"
+                                certIssuer = cert.issuerDN?.name ?: "Unknown"
+                                if (signer.verify(JcaSimpleSignerInfoVerifierBuilder().build(cert))) {
+                                    isValid = true
+                                    break
+                                }
+                            }
+                            if (isValid) break
+                        }
+                    }
+                } catch (_: Exception) {}
 
-        try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val doc = PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
+                signatures.add(
+                    SignatureInfo(
+                        signerName = sig.name ?: "Unknown",
+                        signingDate = sig.signDate?.let { sdf.format(it.time) } ?: "Unknown",
+                        reason = sig.reason ?: "Unknown",
+                        location = sig.location ?: "Unknown",
+                        isValid = isValid,
+                        certificateSubject = certSubject,
+                        certificateIssuer = certIssuer
+                    )
                 )
-                doc.use { document ->
-                    // 1. Remove metadata
-                    if (document.documentCatalog != null) {
-                        document.documentCatalog.metadata = null
-                    }
-
-                    // 2. Reapply FlateDecode and strip duplicate fonts
-                    val md = MessageDigest.getInstance("SHA-256")
-                    val fontCache = mutableMapOf<String, com.tom_roush.pdfbox.pdmodel.font.PDFont>()
-
-                    document.pages.forEach { page ->
-                        val resources = page.resources
-                        if (resources != null) {
-                            val fontNames = resources.fontNames
-                            for (fontName in fontNames) {
-                                val font = resources.getFont(fontName)
-                                if (font != null) {
-                                    try {
-                                        val fontCos = font.cosObject
-                                        // Hash a portion of the font dictionary to detect exact duplicates
-                                        val hashString = fontCos.keySet().sorted().joinToString("") { key ->
-                                            key.name + (fontCos.getItem(key)?.toString() ?: "")
-                                        }
-                                        val hash = md.digest(hashString.toByteArray()).joinToString("") { "%02x".format(it) }
-                                        val existingFont = fontCache[hash]
-                                        if (existingFont != null && existingFont.cosObject != font.cosObject) {
-                                            resources.put(fontName, existingFont)
-                                        } else {
-                                            fontCache[hash] = font
-                                        }
-                                    } catch (e: Exception) { }
-                                }
-                            }
-                        }
-                    }
-
-                    // Prune unreferenced objects
-                    document.document.dereferenceObjectStreams()
-                    val objects = document.document.objects
-                    val referenced = mutableSetOf<com.tom_roush.pdfbox.cos.COSObjectKey>()
-                    // Traversing the document from trailer to find referenced
-                    // We can just rely on PDFBox's save? Wait, the review said PDFBox save doesn't prune.
-                    // How to prune in PDFBox: We can get the xref table.
-                    // Or we could create a new PDDocument, and import pages... Wait, but that loses metadata.
-                    // Actually, the review said: "There is no logic implemented to actually identify and prune unreferenced indirect objects. While PDDocument.save() may do some superficial cleanup, it does not act as a full garbage collector for unreachable COSBase objects within the pool unless explicitly traversed and cleaned."
-
-                    // Let's implement a simple graph traversal starting from the trailer.
-                    fun traverse(base: com.tom_roush.pdfbox.cos.COSBase?, visited: MutableSet<com.tom_roush.pdfbox.cos.COSObjectKey>) {
-                        if (base == null) return
-                        if (base is com.tom_roush.pdfbox.cos.COSObject) {
-                            val key = com.tom_roush.pdfbox.cos.COSObjectKey(base.objectNumber, base.generationNumber)
-                            if (visited.add(key)) {
-                                traverse(base.`object`, visited)
-                            }
-                        } else if (base is com.tom_roush.pdfbox.cos.COSDictionary) {
-                            for (value in base.values) {
-                                traverse(value, visited)
-                            }
-                        } else if (base is com.tom_roush.pdfbox.cos.COSArray) {
-                            for (value in base) {
-                                traverse(value, visited)
-                            }
-                        }
-                    }
-
-                    traverse(document.document.trailer, referenced)
-
-                    val toRemove = objects.filter {
-                        val key = com.tom_roush.pdfbox.cos.COSObjectKey(it.objectNumber, it.generationNumber)
-                        !referenced.contains(key)
-                    }
-                    toRemove.forEach { document.document.removeObject(com.tom_roush.pdfbox.cos.COSObjectKey(it.objectNumber, it.generationNumber)) }
-
-                    // Apply FlateDecode to all streams that don't have it
-                    for (obj in document.document.objects) {
-                        val base = obj.`object`
-                        if (base is COSStream) {
-                            val filters = base.filters
-                            val filtersStr = filters?.toString() ?: ""
-                            if (filters == null || (!filtersStr.contains("FlateDecode") && !filtersStr.contains("DCTDecode") && !filtersStr.contains("JBIG2Decode") && !filtersStr.contains("JPXDecode"))) {
-                                try {
-                                    val uncompressedBytes = base.createInputStream().readBytes()
-                                    base.createOutputStream(COSName.FLATE_DECODE).use { it.write(uncompressedBytes) }
-                                } catch (e: Exception) {
-                                    // Ignore if we can't compress this stream
-                                }
-                            }
-                        }
-                    }
-
-                    val tempFile = File.createTempFile("compress_tmp_", ".pdf", context.cacheDir)
-                    tempFile.outputStream().buffered().use { outputStream ->
-                        document.save(outputStream)
-                    }
-
-                    val newSize = tempFile.length()
-
-                    if (atomicReplace(tempFile, destUri)) {
-                        if (tempFile.exists()) FileUtils.secureDelete(tempFile)
-                        return@withContext com.max97k.pddf.util.Result.Success(originalSize - newSize)
-                    } else {
-                        if (tempFile.exists()) FileUtils.secureDelete(tempFile)
-                        return@withContext com.max97k.pddf.util.Result.Error(Exception("Replace failed"), "Replace failed")
-                    }
-                }
-            } ?: return@withContext com.max97k.pddf.util.Result.Error(Exception("Input stream null"), "Input stream null")
-        } catch (e: Exception) {
-            e.printStackTrace()
-            return@withContext com.max97k.pddf.util.Result.Error(e, e.message)
-        }
+            }
+        } catch (_: Exception) {}
+        return signatures
     }
 
-    override suspend fun copy(
-        sourceUri: String,
-        destUri: String
-    ): Boolean = withContext(ioDispatcher) {
+    private fun extractAttachmentMetadata(doc: PDDocument): List<PdfAttachment> {
+        val attachments = mutableListOf<PdfAttachment>()
+        try {
+            val embeddedFiles = doc.documentCatalog.names?.embeddedFiles ?: return attachments
+            val namesMap = mutableMapOf<String, Any>()
+            fun collect(node: PDNameTreeNode<*>) {
+                node.names?.let { namesMap.putAll(it) }
+                node.kids?.forEach { collect(it) }
+            }
+            collect(embeddedFiles)
+            for ((name, fs) in namesMap) {
+                if (fs is PDComplexFileSpecification) {
+                    val ef = fs.embeddedFile ?: continue
+                    attachments.add(PdfAttachment(fs.filename ?: name, ef.size.toLong(), ef.subtype ?: "application/octet-stream"))
+                }
+            }
+        } catch (_: Exception) {}
+        return attachments
+    }
+
+    override suspend fun copy(sourceUri: String, destUri: String): Boolean = withContext(ioDispatcher) {
         try {
             if (sourceUri == destUri) {
                 return@withContext openSafeInputStream(sourceUri)?.use { true } ?: false
@@ -741,24 +499,16 @@ open class PdfRepositoryImpl @Inject constructor(
                 return@withContext false
             }
             src.use { input ->
-                dst.buffered().use { output ->
-                    input.copyTo(output)
-                }
+                dst.buffered().use { output -> input.copyTo(output) }
             }
             true
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             false
         }
     }
 
-    override suspend fun createTempFile(
-        prefix: String,
-        suffix: String
-    ): String = withContext(ioDispatcher) {
-        File.createTempFile(prefix, suffix, context.cacheDir).apply {
-            deleteOnExit()
-        }.absolutePath
+    override suspend fun createTempFile(prefix: String, suffix: String): String = withContext(ioDispatcher) {
+        File.createTempFile(prefix, suffix, context.cacheDir).apply { deleteOnExit() }.absolutePath
     }
 
     override suspend fun addWatermark(
@@ -769,63 +519,38 @@ open class PdfRepositoryImpl @Inject constructor(
         fontSize: Float
     ): Boolean = withContext(ioDispatcher) {
         try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                com.tom_roush.pdfbox.pdmodel.PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                ).use { document ->
-                    for (page in document.pages) {
-                        com.tom_roush.pdfbox.pdmodel.PDPageContentStream(
-                            document, page, com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.APPEND, true, true
-                        ).use { contentStream ->
-                            val font = com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA_BOLD
-                            contentStream.setFont(font, fontSize)
+            val doc = loadDocument(sourceUri) ?: return@withContext false
+            doc.use { document ->
+                val font = PDType1Font.HELVETICA_BOLD
+                val safeText = text.map { if (it.code in 0x20..0x7E) it else '?' }.joinToString("")
+                val gs = PDExtendedGraphicsState().apply { nonStrokingAlphaConstant = opacity }
+                val stringWidth = font.getStringWidth(safeText) / 1000f * fontSize
 
-                            val gs = com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState()
-                            gs.nonStrokingAlphaConstant = opacity
-                            contentStream.setGraphicsStateParameters(gs)
-
-                            contentStream.setNonStrokingColor(0.5f, 0.5f, 0.5f) // GRAY
-
-                            val mediaBox = page.mediaBox
-                            val cx = mediaBox.width / 2f
-                            val cy = mediaBox.height / 2f
-
-                            val stringWidth = font.getStringWidth(text) / 1000f * fontSize
-                            val startX = cx - (stringWidth / 2f)
-                            val startY = cy
-
-                            contentStream.transform(
-                                com.tom_roush.pdfbox.util.Matrix.getRotateInstance(Math.toRadians(45.0), cx, cy)
-                            )
-
-                            contentStream.beginText()
-                            contentStream.newLineAtOffset(startX - cx, startY - cy)
-                            contentStream.showText(text)
-                            contentStream.endText()
-                        }
+                for (page in document.pages) {
+                    PDPageContentStream(document, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                        cs.setFont(font, fontSize)
+                        cs.setGraphicsStateParameters(gs)
+                        cs.setNonStrokingColor(0.5f, 0.5f, 0.5f)
+                        val mediaBox = page.mediaBox
+                        val cx = mediaBox.lowerLeftX + mediaBox.width / 2f
+                        val cy = mediaBox.lowerLeftY + mediaBox.height / 2f
+                        cs.transform(Matrix.getRotateInstance(Math.toRadians(45.0), cx, cy))
+                        cs.beginText()
+                        cs.newLineAtOffset(-stringWidth / 2f, 0f)
+                        cs.showText(safeText)
+                        cs.endText()
                     }
-                    openSafeOutputStream(destUri)?.use { outputStream ->
-                        document.save(outputStream)
-                        return@withContext true
-                    } ?: return@withContext false
                 }
-            } ?: false
-        } catch (e: Exception) {
-            e.printStackTrace()
+                saveAtomically(destUri, "watermark_tmp_") { document.save(it) }
+            }
+        } catch (_: Exception) {
             false
         }
     }
 
     override suspend fun getShareableUri(fileUri: String): String = withContext(ioDispatcher) {
-        if (fileUri.startsWith("content://")) {
-            return@withContext fileUri
-        }
-        val file = if (fileUri.startsWith("file://")) {
-            File(parseUri(fileUri).path ?: fileUri)
-        } else {
-            File(fileUri)
-        }
+        if (fileUri.startsWith("content://")) return@withContext fileUri
+        val file = resolveLocalFile(fileUri)
         try {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file).toString()
         } catch (_: Exception) {
@@ -834,29 +559,25 @@ open class PdfRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteFile(filePathOrUri: String): Boolean = withContext(ioDispatcher) {
-        val file = if (filePathOrUri.startsWith("file://")) {
-            File(parseUri(filePathOrUri).path ?: filePathOrUri)
-        } else if (filePathOrUri.startsWith("content://")) {
-            try {
-                val uri = Uri.parse(filePathOrUri)
-                return@withContext context.contentResolver.delete(uri, null, null) > 0
+        if (filePathOrUri.startsWith("content://")) {
+            return@withContext try {
+                context.contentResolver.delete(Uri.parse(filePathOrUri), null, null) > 0
             } catch (_: Exception) {
-                return@withContext false
+                false
             }
-        } else {
-            File(filePathOrUri)
         }
+        val file = resolveLocalFile(filePathOrUri)
         if (file.exists()) {
             FileUtils.secureDelete(file)
             true
-        } else {
-            false
-        }
+        } else false
     }
 
+    private fun resolveLocalFile(uriOrPath: String): File =
+        if (uriOrPath.startsWith("file://")) File(parseUri(uriOrPath).path ?: uriOrPath) else File(uriOrPath)
+
     override suspend fun getFileName(uriString: String): String = withContext(ioDispatcher) {
-        val uri = parseUri(uriString)
-        FileUtils.getFileName(context, uri)
+        FileUtils.getFileName(context, parseUri(uriString))
     }
 
     override suspend fun extractPages(
@@ -865,42 +586,23 @@ open class PdfRepositoryImpl @Inject constructor(
         pageRange: String
     ): kotlin.Result<Int> = withContext(ioDispatcher) {
         try {
-            val srcStream = openSafeInputStream(sourceUri)
+            val sourceDoc = loadDocument(sourceUri)
                 ?: return@withContext kotlin.Result.failure(Exception("Cannot open source file"))
-            val dstStream = openSafeOutputStream(destUri)
-                ?: run {
-                    srcStream.close()
-                    return@withContext kotlin.Result.failure(Exception("Cannot open destination file"))
+            sourceDoc.use { src ->
+                val pagesToExtract = PageRangeParser.parse(pageRange, src.numberOfPages)
+                if (pagesToExtract.isEmpty()) {
+                    return@withContext kotlin.Result.failure(IllegalArgumentException("Invalid or empty page range"))
                 }
-
-            srcStream.use { input ->
-                PDDocument.load(
-                    input.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                ).use { sourceDoc ->
-                    val totalPages = sourceDoc.numberOfPages
-                    val pagesToExtract = com.max97k.pddf.util.PageRangeParser.parse(pageRange, totalPages)
-
-                    if (pagesToExtract.isEmpty()) {
-                        dstStream.close()
-                        return@withContext kotlin.Result.failure(IllegalArgumentException("Invalid or empty page range"))
+                PDDocument().use { destDoc ->
+                    for (pageNum in pagesToExtract) {
+                        destDoc.importPage(src.getPage(pageNum - 1))
                     }
-
-                    PDDocument().use { destDoc ->
-                        for (pageNum in pagesToExtract) {
-                            val page = sourceDoc.getPage(pageNum - 1)
-                            destDoc.importPage(page)
-                        }
-
-                        dstStream.buffered().use { output ->
-                            destDoc.save(output)
-                        }
-                    }
-                    kotlin.Result.success(pagesToExtract.size)
+                    val saved = saveAtomically(destUri, "extract_tmp_") { destDoc.save(it) }
+                    if (saved) kotlin.Result.success(pagesToExtract.size)
+                    else kotlin.Result.failure(Exception("Cannot open destination file"))
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
             kotlin.Result.failure(e)
         }
     }
@@ -914,13 +616,7 @@ open class PdfRepositoryImpl @Inject constructor(
             val treeUri = parseUri(directoryUriString)
             val docId = DocumentsContract.getTreeDocumentId(treeUri)
             val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, docId)
-            val createdUri = DocumentsContract.createDocument(
-                context.contentResolver,
-                parentDocUri,
-                mimeType,
-                displayName
-            )
-            createdUri?.toString()
+            DocumentsContract.createDocument(context.contentResolver, parentDocUri, mimeType, displayName)?.toString()
         } catch (_: Exception) {
             null
         }
@@ -931,11 +627,14 @@ open class PdfRepositoryImpl @Inject constructor(
         displayName: String
     ): String? = withContext(ioDispatcher) {
         try {
-            val treeUri = parseUri(directoryUriString)
-            FileUtils.findChildUriInTree(context, treeUri, displayName)?.toString()
+            FileUtils.findChildUriInTree(context, parseUri(directoryUriString), displayName)?.toString()
         } catch (_: Exception) {
             null
         }
+    }
+
+    override suspend fun listDocumentNamesInDirectory(directoryUriString: String): Set<String>? = withContext(ioDispatcher) {
+        FileUtils.listDocumentNamesInTree(context, parseUri(directoryUriString))
     }
 
     override suspend fun deleteDocumentInDirectory(
@@ -943,52 +642,42 @@ open class PdfRepositoryImpl @Inject constructor(
         displayName: String
     ): Boolean = withContext(ioDispatcher) {
         try {
-            val treeUri = parseUri(directoryUriString)
-            val childUri = FileUtils.findChildUriInTree(context, treeUri, displayName)
-            if (childUri != null) {
-                DocumentsContract.deleteDocument(context.contentResolver, childUri)
-            } else false
+            val childUri = FileUtils.findChildUriInTree(context, parseUri(directoryUriString), displayName)
+            if (childUri != null) DocumentsContract.deleteDocument(context.contentResolver, childUri) else false
         } catch (_: Exception) {
             false
         }
     }
 
-    private fun sanitizePdf(document: PDDocument) {
+    internal fun sanitizePdf(document: PDDocument) {
         val catalog = document.documentCatalog?.cosObject
         if (catalog != null) {
-            catalog.removeItem(com.tom_roush.pdfbox.cos.COSName.getPDFName("JS"))
-            catalog.removeItem(com.tom_roush.pdfbox.cos.COSName.getPDFName("JavaScript"))
-            catalog.removeItem(com.tom_roush.pdfbox.cos.COSName.getPDFName("Launch"))
-            catalog.removeItem(com.tom_roush.pdfbox.cos.COSName.getPDFName("EmbeddedFiles"))
+            catalog.removeItem(COSName.getPDFName("JS"))
+            catalog.removeItem(COSName.getPDFName("JavaScript"))
+            catalog.removeItem(COSName.getPDFName("Launch"))
+            catalog.removeItem(COSName.getPDFName("EmbeddedFiles"))
         }
 
         for (page in document.pages) {
             val annotations = page.annotations ?: continue
             for (annotation in annotations) {
-                val cos = annotation.cosObject
-                cos.removeItem(com.tom_roush.pdfbox.cos.COSName.A)
-                cos.removeItem(com.tom_roush.pdfbox.cos.COSName.AA)
+                annotation.cosObject.removeItem(COSName.A)
+                annotation.cosObject.removeItem(COSName.AA)
             }
         }
 
-        // Defend against decompression bombs (Zip Bombs) by actively inspecting stream objects
-        for (obj in document.document.objects) {
-            if (obj is com.tom_roush.pdfbox.cos.COSStream) {
-                val filters = obj.getFilters()
-                val isFlate = filters != null && (filters.toString().contains("FlateDecode"))
-                if (isFlate) {
-                    val rawLength = obj.length.toLong()
-                    val decodedLength = obj.getInt(com.tom_roush.pdfbox.cos.COSName.DL).toLong()
-
-                    // Cap max uncompressed stream expansion factor (e.g. factor > 100 on small streams)
-                    if (decodedLength > 0 && rawLength > 0 && (decodedLength / rawLength) > 100L) {
-                        throw java.io.IOException("Stream exceeded maximum allowed decoded expansion factor (Zip Bomb Protection)")
-                    }
-
-                    // Cap absolute uncompressed stream size to 100MB
-                    if (decodedLength > 100 * 1024 * 1024) {
-                        throw java.io.IOException("Stream exceeded maximum allowed decoded size (Zip Bomb Protection)")
-                    }
+        // Defend against decompression bombs (Zip Bombs) by inspecting resolved COSStream objects
+        for (cosObj in document.document.objects) {
+            val stream = cosObj.`object` as? COSStream ?: continue
+            val filters = stream.filters
+            if (filters != null && filters.toString().contains("FlateDecode")) {
+                val rawLength = stream.length
+                val decodedLength = stream.getLong(COSName.DL)
+                if (decodedLength > MAX_ZIP_BOMB_DECODED_BYTES) {
+                    throw IOException("Stream exceeded maximum allowed decoded size (Zip Bomb Protection)")
+                }
+                if (decodedLength > 0 && rawLength > 0 && (decodedLength / rawLength) > MAX_ZIP_BOMB_EXPANSION) {
+                    throw IOException("Stream exceeded maximum allowed decoded expansion factor (Zip Bomb Protection)")
                 }
             }
         }
@@ -1000,20 +689,18 @@ open class PdfRepositoryImpl @Inject constructor(
             context.contentResolver.openInputStream(uri)
         } catch (_: Exception) {
             try {
-                val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null && uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
-                if (isWindowsFile) {
-                    val winFile = File("${uri.authority}${uri.path}")
-                    if (winFile.exists()) FileInputStream(winFile) else null
-                } else if (uri.scheme == "file" && uri.path != null) {
-                    FileInputStream(File(uri.path!!))
-                } else null
+                val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null &&
+                    uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
+                when {
+                    isWindowsFile -> File("${uri.authority}${uri.path}").takeIf { it.exists() }?.let(::FileInputStream)
+                    uri.scheme == "file" && uri.path != null -> FileInputStream(File(uri.path!!))
+                    else -> null
+                }
             } catch (_: Exception) {
                 null
             }
         }
     }
-
-
 
     override suspend fun rotatePages(
         sourceUri: String,
@@ -1022,58 +709,32 @@ open class PdfRepositoryImpl @Inject constructor(
         rotationDegrees: Int
     ): Boolean = withContext(ioDispatcher) {
         try {
-            var success = false
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val document = PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(50 * 1024 * 1024)
-                )
-                document.use { doc ->
-                    val pagesToRotate = pageIndices ?: (0 until doc.numberOfPages).toList()
-                    for (index in pagesToRotate) {
-                        if (index in 0 until doc.numberOfPages) {
-                            val page = doc.getPage(index)
-                            val currentRotation = page.rotation
-                            val newRotation = (currentRotation + rotationDegrees) % 360
-                            page.rotation = if (newRotation < 0) newRotation + 360 else newRotation
-                        }
-                    }
-
-                    val tempFile = File.createTempFile("rotate_tmp_", ".pdf", context.cacheDir).apply {
-                        deleteOnExit()
-                    }
-                    try {
-                        tempFile.outputStream().buffered().use { outputStream ->
-                            doc.save(outputStream)
-                        }
-                        if (atomicReplace(tempFile, destUri)) {
-                            success = true
-                        }
-                    } finally {
-                        if (tempFile.exists()) {
-                            FileUtils.secureDelete(tempFile)
-                        }
+            val doc = loadDocument(sourceUri) ?: return@withContext false
+            doc.use { document ->
+                val targets = pageIndices ?: (0 until document.numberOfPages).toList()
+                for (index in targets) {
+                    if (index in 0 until document.numberOfPages) {
+                        val page = document.getPage(index)
+                        val normalized = ((page.rotation + rotationDegrees) % 360 + 360) % 360
+                        page.rotation = normalized
                     }
                 }
+                saveAtomically(destUri, "rotate_tmp_") { document.save(it) }
             }
-            success
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             false
         }
     }
 
-
     override fun openSafeOutputStream(uriString: String): OutputStream? {
         val uri = parseUri(uriString)
         return try {
-            val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null && uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
-            if (isWindowsFile) {
-                FileOutputStream(File("${uri.authority}${uri.path}"))
-            } else if (uri.scheme == "file" && uri.path != null) {
-                FileOutputStream(File(uri.path!!))
-            } else {
-                context.contentResolver.openOutputStream(uri, "wt")
+            val isWindowsFile = uri.scheme == "file" && uri.authority != null && uri.path != null &&
+                uri.authority!!.matches(Regex("[a-zA-Z]:.*"))
+            when {
+                isWindowsFile -> FileOutputStream(File("${uri.authority}${uri.path}"))
+                uri.scheme == "file" && uri.path != null -> FileOutputStream(File(uri.path!!))
+                else -> context.contentResolver.openOutputStream(uri, "wt")
             }
         } catch (_: Exception) {
             null
@@ -1088,69 +749,80 @@ open class PdfRepositoryImpl @Inject constructor(
         try {
             val total = fileUris.size
             val outStream = openSafeOutputStream(outputZipUri) ?: return@withContext false
+            val usedEntryNames = mutableSetOf<String>()
             ZipOutputStream(outStream).use { zos ->
                 val buffer = ByteArray(8192)
                 fileUris.forEachIndexed { index, uriString ->
                     ensureActive()
-                    val inStream = openSafeInputStream(uriString)
-                    if (inStream != null) {
-                        inStream.use { fis ->
-                            val fileName = getFileName(uriString)
-                            val zipEntry = ZipEntry(fileName)
-                            zos.putNextEntry(zipEntry)
-                            var length: Int
-                            while (fis.read(buffer).also { length = it } > 0) {
-                                zos.write(buffer, 0, length)
-                            }
-                            zos.closeEntry()
+                    openSafeInputStream(uriString)?.use { fis ->
+                        val rawName = getFileName(uriString)
+                        val entryName = deduplicateZipEntryName(rawName, usedEntryNames)
+                        zos.putNextEntry(ZipEntry(entryName))
+                        var length: Int
+                        while (fis.read(buffer).also { length = it } > 0) {
+                            zos.write(buffer, 0, length)
                         }
+                        zos.closeEntry()
                     }
                     onProgress(index + 1, total)
                 }
             }
             true
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
-            e.printStackTrace()
+            if (e is CancellationException) throw e
             false
+        }
+    }
+
+    private fun deduplicateZipEntryName(rawName: String, usedLower: MutableSet<String>): String {
+        val safeName = rawName.ifBlank { "document.pdf" }
+        if (usedLower.add(safeName.lowercase())) return safeName
+        val dot = safeName.lastIndexOf('.')
+        val stem = if (dot > 0) safeName.substring(0, dot) else safeName
+        val ext = if (dot > 0) safeName.substring(dot) else ""
+        var counter = 1
+        while (true) {
+            val candidate = "$stem ($counter)$ext"
+            if (usedLower.add(candidate.lowercase())) return candidate
+            counter++
         }
     }
 
     override suspend fun extractPageText(sourceUri: String, page: Int): String? = withContext(ioDispatcher) {
         try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val memoryLimit = Runtime.getRuntime().maxMemory() / 4
-                val doc = com.tom_roush.pdfbox.pdmodel.PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(memoryLimit)
-                )
-                doc.use {
-                    val stripper = com.tom_roush.pdfbox.text.PDFTextStripper()
-                    stripper.startPage = page
-                    stripper.endPage = page
-                    return@withContext stripper.getText(it)
+            loadDocument(sourceUri)?.use { doc ->
+                val stripper = PDFTextStripper().apply {
+                    startPage = page
+                    endPage = page
+                }
+                stripper.getText(doc)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override suspend fun extractAllPagesText(sourceUri: String): List<String>? = withContext(ioDispatcher) {
+        try {
+            loadDocument(sourceUri)?.use { doc ->
+                val stripper = PDFTextStripper()
+                (1..doc.numberOfPages).map { pageNum ->
+                    ensureActive()
+                    stripper.startPage = pageNum
+                    stripper.endPage = pageNum
+                    stripper.getText(doc)
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            if (e is CancellationException) throw e
             null
         }
     }
 
     override suspend fun getPageCount(sourceUri: String): Int = withContext(ioDispatcher) {
         try {
-            openSafeInputStream(sourceUri)?.use { inputStream ->
-                val memoryLimit = Runtime.getRuntime().maxMemory() / 4
-                val doc = com.tom_roush.pdfbox.pdmodel.PDDocument.load(
-                    inputStream.buffered(),
-                    com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMixed(memoryLimit)
-                )
-                doc.use {
-                    return@withContext it.numberOfPages
-                }
-            } ?: 0
-        } catch (e: Exception) {
-            e.printStackTrace()
+            loadDocument(sourceUri)?.use { it.numberOfPages } ?: 0
+        } catch (_: Exception) {
             0
         }
     }

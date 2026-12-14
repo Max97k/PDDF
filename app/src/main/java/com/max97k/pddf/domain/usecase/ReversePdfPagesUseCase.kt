@@ -19,26 +19,28 @@ open class ReversePdfPagesUseCase @Inject constructor(
             val inputStream = pdfRepository.openSafeInputStream(sourceUriString)
                 ?: return@withContext kotlin.Result.failure(Exception("Cannot open input stream"))
 
-            PDDocument.load(inputStream).use { doc ->
-                val pageCount = doc.numberOfPages
-                if (pageCount <= 1) {
-                    return@withContext kotlin.Result.success(pdfRepository.getShareableUri(sourceUriString))
-                }
-
-                PDDocument().use { newDoc ->
-                    for (i in pageCount - 1 downTo 0) {
-                        newDoc.addPage(doc.getPage(i))
+            inputStream.use { stream ->
+                PDDocument.load(stream.buffered()).use { doc ->
+                    val pageCount = doc.numberOfPages
+                    if (pageCount <= 1) {
+                        return@withContext kotlin.Result.success(pdfRepository.getShareableUri(sourceUriString))
                     }
 
-                    // createTempFile returns absolute path. So we prepend file:// to get a URI string
-                    val tempFilePath = pdfRepository.createTempFile("reversed_")
-                    val outUri = "file://$tempFilePath"
+                    PDDocument().use { newDoc ->
+                        for (i in pageCount - 1 downTo 0) {
+                            newDoc.importPage(doc.getPage(i))
+                        }
 
-                    pdfRepository.openSafeOutputStream(outUri)?.use { output ->
-                        newDoc.save(output)
-                    } ?: return@withContext kotlin.Result.failure(Exception("Cannot open output stream"))
+                        // createTempFile returns absolute path. So we prepend file:// to get a URI string
+                        val tempFilePath = pdfRepository.createTempFile("reversed_")
+                        val outUri = "file://$tempFilePath"
 
-                    kotlin.Result.success(pdfRepository.getShareableUri(outUri))
+                        pdfRepository.openSafeOutputStream(outUri)?.use { output ->
+                            newDoc.save(output)
+                        } ?: return@withContext kotlin.Result.failure(Exception("Cannot open output stream"))
+
+                        kotlin.Result.success(pdfRepository.getShareableUri(outUri))
+                    }
                 }
             }
         } catch (e: Exception) {

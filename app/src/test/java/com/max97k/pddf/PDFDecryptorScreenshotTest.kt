@@ -93,10 +93,6 @@ class PDFDecryptorScreenshotTest {
       canPrint = true,
       canCopy = false
     )
-    viewModel.selectedUris.value = uris
-    viewModel.selectedFileNames.value = names
-    viewModel.selectedMetadata.value = meta
-    viewModel.password.value = "secret123"
     updateUiState(viewModel) {
       it.copy(
         selectedUris = uris,
@@ -124,10 +120,6 @@ class PDFDecryptorScreenshotTest {
     val sampleUri = Uri.parse("content://com.max97k.pddf.provider/Decrypted_Document.pdf")
     val uris = persistentListOf(sampleUri)
     val names = persistentListOf("Encrypted_Invoice.pdf")
-    viewModel.selectedUris.value = uris
-    viewModel.selectedFileNames.value = names
-    viewModel.lastDecryptedUri.value = sampleUri
-    viewModel.statusMessage.value = "✅ Decrypted & Saved (1 file)"
     updateUiState(viewModel) {
       it.copy(
         selectedUris = uris,
@@ -167,10 +159,6 @@ class PDFDecryptorScreenshotTest {
       canPrint = true,
       canCopy = true
     )
-    viewModel.selectedUris.value = uris
-    viewModel.selectedFileNames.value = names
-    viewModel.selectedMetadata.value = meta
-    viewModel.password.value = "mypassword"
     updateUiState(viewModel) {
       it.copy(
         selectedUris = uris,

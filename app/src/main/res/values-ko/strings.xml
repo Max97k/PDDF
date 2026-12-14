@@ -325,4 +325,19 @@
     <string name="oss_licenses_dialog_title">오픈소스 라이선스</string>
     <string name="oss_licenses_empty">포함된 서드파티 라이선스 메타데이터가 없습니다.</string>
     <string name="cd_release_notes">GitHub에서 릴리스 노트 보기</string>
+    <string name="msg_resume_from_page">%1$d페이지부터 이어서 읽으시겠습니까?</string>
+    <string name="action_resume">이어서 읽기</string>
+    <string name="cd_previous_page">이전 페이지</string>
+    <string name="cd_pause">일시정지</string>
+    <string name="cd_play">재생</string>
+    <string name="cd_stop">중지</string>
+    <string name="cd_next_page">다음 페이지</string>
+    <string name="label_tts_speed">속도: %1$.1fx</string>
+    <string name="label_tts_page">페이지: %1$d / %2$s</string>
+    <string name="settings_section_export_metadata">메타데이터 내보내기</string>
+    <string name="setting_granted_folders_count">활성 권한 수: %1$d</string>
+    <string name="auto_lock_1_min">1분</string>
+    <string name="auto_lock_5_min">5분</string>
+    <string name="auto_lock_15_min">15분</string>
+    <string name="auto_lock_never">사용 안 함</string>
 </resources>

@@ -151,9 +151,9 @@ class CorruptedPdfAdversarialTest {
             advanceUntilIdle()
 
             // Verify password prompt is NEVER shown on corrupted header
-            assertFalse("Password prompt must be false for corrupted PDF", viewModel.showAutoUnlockPasswordPrompt.value)
-            assertFalse("Auto-unlocking state must be false", viewModel.isAutoUnlocking.value)
-            assertTrue("Status message must reflect corrupted error", viewModel.statusMessage.value.orEmpty().contains("Corrupted PDF header or file"))
+            assertFalse("Password prompt must be false for corrupted PDF", viewModel.uiState.value.showAutoUnlockPasswordPrompt)
+            assertFalse("Auto-unlocking state must be false", viewModel.uiState.value.isAutoUnlocking)
+            assertTrue("Status message must reflect corrupted error", viewModel.uiState.value.statusMessage.orEmpty().contains("Corrupted PDF header or file"))
 
             // Verify Snackbar effect was emitted for visible user feedback
             val effect = awaitItem()
@@ -185,7 +185,7 @@ class CorruptedPdfAdversarialTest {
         )
 
         val dummyUri = Uri.parse("content://saf/drm_encrypted.pdf")
-        customVm.showAutoUnlockPasswordPrompt.value = true
+        customVm.updateStateForTesting { it.copy(showAutoUnlockPasswordPrompt = true) }
 
         customVm.uiEffect.test {
             customVm.unlockWithManualPassword(
@@ -197,10 +197,10 @@ class CorruptedPdfAdversarialTest {
             advanceUntilIdle()
 
             // Verify dialog is immediately dismissed to break retry loops
-            assertFalse("Dialog must be dismissed on unsupported encryption", customVm.showAutoUnlockPasswordPrompt.value)
+            assertFalse("Dialog must be dismissed on unsupported encryption", customVm.uiState.value.showAutoUnlockPasswordPrompt)
 
             val expectedWarning = context.getString(R.string.summary_unsupported, 1)
-            assertEquals(expectedWarning, customVm.statusMessage.value)
+            assertEquals(expectedWarning, customVm.uiState.value.statusMessage)
 
             val effect = awaitItem()
             assertTrue("Snackbar must notify user of unsupported encryption", effect is UiEffect.ShowSnackbar)
@@ -296,7 +296,7 @@ class CorruptedPdfAdversarialTest {
             advanceUntilIdle()
 
             // Verify status message warns about corrupted files
-            val status = viewModel.statusMessage.value.orEmpty()
+            val status = viewModel.uiState.value.statusMessage.orEmpty()
             assertTrue("Status must mention corrupted files", status.contains("is corrupted or unreadable"))
             assertTrue("Status must list corrupt_item_alpha", status.contains("corrupt_item_alpha.pdf"))
             assertTrue("Status must list corrupt_item_beta", status.contains("corrupt_item_beta.pdf"))

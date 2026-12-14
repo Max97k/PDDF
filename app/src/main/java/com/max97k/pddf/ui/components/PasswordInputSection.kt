@@ -112,13 +112,13 @@ fun PasswordInputSection(
             },
             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.List,
-                contentDescription = stringResource(R.string.content_desc_saved_passwords),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                contentDescription = stringResource(R.string.content_desc_saved_passwords)
             )
         }
         Spacer(modifier = Modifier.width(4.dp))
@@ -130,13 +130,13 @@ fun PasswordInputSection(
             enabled = password.isNotBlank(),
             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
             )
         ) {
             Icon(
                 Icons.Default.Save,
-                contentDescription = stringResource(R.string.content_desc_save_password),
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                contentDescription = stringResource(R.string.content_desc_save_password)
             )
         }
     }

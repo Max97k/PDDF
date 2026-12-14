@@ -131,7 +131,7 @@ class Material3ExpressiveThemeTest {
         assertEquals(Color(0xFF1B2026), oledScheme?.surfaceContainerHigh)
         assertEquals(Color(0xFF262C34), oledScheme?.surfaceContainerHighest)
         assertEquals(Color(0xFF171B20), oledScheme?.surfaceVariant)
-        assertEquals(Color.White, oledScheme?.onSurfaceVariant)
+        assertEquals(md_theme_dark_onSurfaceVariant, oledScheme?.onSurfaceVariant)
         assertEquals(Color(0xFF383E48), oledScheme?.outlineVariant)
     }
 

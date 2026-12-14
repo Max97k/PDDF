@@ -11,7 +11,6 @@ import com.max97k.pddf.data.AppDatabase
 import com.max97k.pddf.data.PasswordEntity
 import com.max97k.pddf.data.PasswordRepository
 import com.max97k.pddf.data.ThemeMode
-import com.max97k.pddf.domain.model.PdfUiState
 import com.max97k.pddf.util.CryptoManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -132,27 +131,25 @@ class MainViewModelUdfTurbineTest {
 
     @Test
     fun testBatchStateFlow_progressEmissionsTurbine() = runTest {
-        viewModel.batchState.test {
-            val initial = awaitItem()
+        viewModel.uiState.test {
+            val initial = awaitItem().batchState
             assertFalse(initial.isProcessing)
             assertEquals(0, initial.progress)
             assertEquals(0, initial.total)
 
             // Emit updated batch state
-            viewModel.batchState.value = BatchState(
-                isProcessing = true,
-                progress = 1,
-                total = 5
-            )
-            val updated = awaitItem()
+            viewModel.updateStateForTesting {
+                it.copy(batchState = BatchState(isProcessing = true, progress = 1, total = 5))
+            }
+            val updated = awaitItem().batchState
             assertTrue(updated.isProcessing)
             assertEquals(1, updated.progress)
             assertEquals(5, updated.total)
 
             // Cancel batch
             viewModel.cancelBatch()
-            viewModel.batchState.value = BatchState()
-            val reset = awaitItem()
+            viewModel.updateStateForTesting { it.copy(batchState = BatchState()) }
+            val reset = awaitItem().batchState
             assertFalse(reset.isProcessing)
 
             cancelAndIgnoreRemainingEvents()
@@ -160,64 +157,13 @@ class MainViewModelUdfTurbineTest {
     }
 
     @Test
-    fun testPdfUiState_stateTransitionsTurbine() = runTest {
-        viewModel.pdfUiState.test {
-            // Initial state: Idle
-            val initial = awaitItem()
-            assertEquals(PdfUiState.Idle, initial)
-
-            // Transition to Selected
-            val dummyUri = Uri.parse("file:///dummy.pdf")
-            viewModel.pdfUiState.value = PdfUiState.Selected(
-                uris = listOf(dummyUri),
-                fileNames = listOf("dummy.pdf")
-            )
-            val selected = awaitItem()
-            assertTrue(selected is PdfUiState.Selected)
-            val selectedState = selected as PdfUiState.Selected
-            assertEquals(1, selectedState.uris.size)
-            assertEquals("dummy.pdf", selectedState.fileNames[0])
-
-            // Transition to Processing
-            viewModel.pdfUiState.value = PdfUiState.Processing(
-                progress = 1,
-                total = 1,
-                currentFileName = "dummy.pdf"
-            )
-            val processing = awaitItem()
-            assertTrue(processing is PdfUiState.Processing)
-            assertEquals(1, (processing as PdfUiState.Processing).progress)
-
-            // Transition to Success
-            viewModel.pdfUiState.value = PdfUiState.Success(
-                message = "Decryption Complete",
-                decryptedUris = listOf(dummyUri),
-                lastDecryptedUri = dummyUri
-            )
-            val success = awaitItem()
-            assertTrue(success is PdfUiState.Success)
-            assertEquals("Decryption Complete", (success as PdfUiState.Success).message)
-
-            // Transition to Error
-            viewModel.pdfUiState.value = PdfUiState.Error(
-                message = "Corrupted PDF"
-            )
-            val error = awaitItem()
-            assertTrue(error is PdfUiState.Error)
-            assertEquals("Corrupted PDF", (error as PdfUiState.Error).message)
-
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test
     fun testConflictSettings_flowTransitionsTurbine() = runTest {
-        viewModel.conflictMode.test {
-            val initialMode = awaitItem()
+        viewModel.uiState.test {
+            val initialMode = awaitItem().conflictMode
             assertEquals(ConflictMode.SAVE_AS_COPY, initialMode)
 
             viewModel.updateConflictSettings(ConflictMode.OVERWRITE, true)
-            val updatedMode = awaitItem()
+            val updatedMode = awaitItem().conflictMode
             assertEquals(ConflictMode.OVERWRITE, updatedMode)
 
             cancelAndIgnoreRemainingEvents()
@@ -244,24 +190,23 @@ class MainViewModelUdfTurbineTest {
 
     @Test
     fun testSensitivePasswordTimeout_autoClearsMemoryTurbine() = runTest {
-        viewModel.password.test {
-            val initial = awaitItem()
+        viewModel.uiState.test {
+            val initial = awaitItem().password
             assertEquals("", initial)
 
-            viewModel.password.value = "SuperSecretBankPass"
-            val entered = awaitItem()
+            viewModel.updateStateForTesting { it.copy(password = "SuperSecretBankPass") }
+            val entered = awaitItem().password
             assertEquals("SuperSecretBankPass", entered)
 
             // Simulate app backgrounded for > 60 seconds
             viewModel.onAppBackgrounded()
-            Thread.sleep(10) // slight delay
-            // We simulate timeout by triggering foregrounding after 61 seconds
+            Thread.sleep(10)
             val field = MainViewModel::class.java.getDeclaredField("backgroundTime")
             field.isAccessible = true
             field.setLong(viewModel, System.currentTimeMillis() - 65000L)
 
             viewModel.onAppForegrounded()
-            val cleared = awaitItem()
+            val cleared = awaitItem().password
             assertEquals("", cleared)
 
             cancelAndIgnoreRemainingEvents()

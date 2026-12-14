@@ -167,7 +167,7 @@ class PairwiseCombinatorialTest(
 
         // 3. Setup Conflict Mode
         viewModel.updateConflictSettings(conflictMode, remember = true)
-        assertEquals(conflictMode, viewModel.conflictMode.value)
+        assertEquals(conflictMode, viewModel.uiState.value.conflictMode)
 
         // 4. Generate Document
         val pdfFile = generatePdf(docType)

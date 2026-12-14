@@ -4,23 +4,12 @@ package com.max97k.pddf
 
 import android.app.Application
 import android.content.ComponentCallbacks2
-import androidx.hilt.work.HiltWorkerFactory
 import com.max97k.pddf.util.CrashDiagnosticsManager
-import androidx.work.Configuration
-import dagger.hilt.android.HiltAndroidApp
-import javax.inject.Inject
 import com.max97k.pddf.util.MemoryUtils
+import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class PdfApplication : Application(), Configuration.Provider, ComponentCallbacks2 {
-
-    @Inject
-    lateinit var workerFactory: HiltWorkerFactory
-
-    override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .build()
+class PdfApplication : Application(), ComponentCallbacks2 {
 
     override fun onCreate() {
         super.onCreate()

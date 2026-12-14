@@ -28,8 +28,8 @@ android {
     applicationId = "com.max97k.pddf"
     minSdk = 36
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 26
-    versionName = (project.findProperty("versionName") as? String) ?: "0.9.9"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 27
+    versionName = (project.findProperty("versionName") as? String) ?: "0.9.10"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -84,6 +84,7 @@ android {
   packaging {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
+      excludes += "/org/bouncycastle/pqc/**"
     }
     jniLibs {
       useLegacyPackaging = false
@@ -204,9 +205,7 @@ dependencies {
   implementation(libs.androidx.fragment.ktx)
   implementation(libs.androidx.pdf.viewer.fragment)
   implementation(libs.androidx.datastore.preferences)
-  implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.google.app.update)
-  testImplementation(libs.androidx.work.testing)
   testImplementation(libs.androidx.compose.ui.test.junit4)
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)
@@ -227,9 +226,7 @@ dependencies {
   implementation(libs.hilt.android)
   implementation(libs.androidx.hilt.navigation.compose)
   implementation(libs.androidx.navigation.compose)
-  implementation(libs.androidx.hilt.work)
   "ksp"(libs.hilt.compiler)
-  "ksp"(libs.androidx.hilt.compiler)
   "ksp"(libs.androidx.room.compiler)
 }
 

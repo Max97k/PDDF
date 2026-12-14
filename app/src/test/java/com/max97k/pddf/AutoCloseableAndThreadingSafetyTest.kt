@@ -346,8 +346,8 @@ class AutoCloseableAndThreadingSafetyTest {
         vm.updateConflictSettings(ConflictMode.OVERWRITE, true)
         advanceUntilIdle()
 
-        assertEquals(ConflictMode.OVERWRITE, vm.conflictMode.value)
-        assertTrue(vm.rememberConflictChoice.value)
+        assertEquals(ConflictMode.OVERWRITE, vm.uiState.value.conflictMode)
+        assertTrue(vm.uiState.value.rememberConflictChoice)
 
         database.close()
     }

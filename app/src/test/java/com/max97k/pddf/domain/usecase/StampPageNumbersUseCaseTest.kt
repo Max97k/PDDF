@@ -48,8 +48,6 @@ class FakePdfRepository : PdfRepository {
     override suspend fun createDocumentInDirectory(directoryUriString: String, displayName: String, mimeType: String) = null
     override suspend fun findDocumentInDirectory(directoryUriString: String, displayName: String) = null
     override suspend fun deleteDocumentInDirectory(directoryUriString: String, displayName: String) = false
-    override suspend fun exportPageAsImage(sourceUri: String, pageIndex: Int, outputUri: String, format: android.graphics.Bitmap.CompressFormat, quality: Int): Boolean = false
-    override suspend fun compressPdf(sourceUri: String, destUri: String): com.max97k.pddf.util.Result<Long> = com.max97k.pddf.util.Result.Error(Exception())
     override suspend fun addWatermark(sourceUri: String, destUri: String, text: String, opacity: Float, fontSize: Float): Boolean = false
     override suspend fun extractPages(sourceUri: String, destUri: String, pageRange: String): kotlin.Result<Int> = kotlin.Result.failure(Exception())
     override suspend fun packageToZip(fileUris: List<String>, outputZipUri: String, onProgress: (Int, Int) -> Unit): Boolean = false

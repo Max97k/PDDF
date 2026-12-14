@@ -20,30 +20,30 @@ open class PasswordRepository(
 ) : com.max97k.pddf.domain.repository.PasswordRepository {
     override val allPasswords: Flow<Result<List<PasswordEntity>>> = passwordDao.getAllPasswords()
         .map { list ->
-            val decryptedList = list.map { entity ->
-                val chars = cryptoManager.decryptToChars(entity.passwordValue)
-                val decrypted = String(chars)
-                MemoryUtils.wipe(chars)
-                entity.copy(passwordValue = decrypted)
-            }
-            Result.Success(decryptedList) as Result<List<PasswordEntity>>
+            Result.Success(decryptListSafely(list)) as Result<List<PasswordEntity>>
         }
         .catch { e -> emit(Result.Error(e)) }
         .flowOn(ioDispatcher)
 
     override suspend fun getAllDecryptedPasswords(): List<PasswordEntity> = withContext(ioDispatcher) {
         try {
-            val list = passwordDao.getAllPasswordsList()
-            list.map { entity ->
+            decryptListSafely(passwordDao.getAllPasswordsList())
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun decryptListSafely(list: List<PasswordEntity>): List<PasswordEntity> =
+        list.mapNotNull { entity ->
+            try {
                 val chars = cryptoManager.decryptToChars(entity.passwordValue)
                 val decrypted = String(chars)
                 MemoryUtils.wipe(chars)
                 entity.copy(passwordValue = decrypted)
+            } catch (_: Exception) {
+                null
             }
-        } catch (e: Exception) {
-            emptyList()
         }
-    }
 
     override suspend fun insert(password: PasswordEntity): Result<Unit> = withContext(ioDispatcher) {
         try {
@@ -107,7 +107,7 @@ open class PasswordRepository(
             var idx = 0
             for (entity in list) {
                 for (c in entity.name) {
-                    chars[idx++] = if (c == '|' || c == '\n') '_' else c
+                    chars[idx++] = if (c == '|' || c == '\n' || c == '\r') '_' else c
                 }
                 chars[idx++] = '|'
                 entity.usePasswordChars { passChars ->
@@ -139,46 +139,40 @@ open class PasswordRepository(
 
             var i = 0
             while (i < chars.size) {
-                // Find length of name and password
-                var nameLen = 0
-                var tempI = i
-                while (tempI < chars.size && chars[tempI] != '|') {
-                    nameLen++
-                    tempI++
+                var sepIdx = i
+                while (sepIdx < chars.size && chars[sepIdx] != '|' && chars[sepIdx] != '\n') {
+                    sepIdx++
                 }
-                tempI++ // skip '|'
-                var passLen = 0
-                while (tempI < chars.size && chars[tempI] != '\n') {
-                    passLen++
-                    tempI++
+                if (sepIdx >= chars.size || chars[sepIdx] != '|') {
+                    // Malformed line without separator — skip to next line
+                    i = if (sepIdx < chars.size) sepIdx + 1 else chars.size
+                    continue
+                }
+                var lineEnd = sepIdx + 1
+                while (lineEnd < chars.size && chars[lineEnd] != '\n') {
+                    lineEnd++
                 }
 
+                val nameLen = sepIdx - i
+                val passLen = lineEnd - (sepIdx + 1)
                 if (nameLen > 0 || passLen > 0) {
-                    val nameChars = CharArray(nameLen)
-                    for (j in 0 until nameLen) {
-                        nameChars[j] = chars[i++]
+                    val nameStr = String(chars, i, nameLen).ifBlank { "PDF Password" }
+                    val passChars = chars.copyOfRange(sepIdx + 1, lineEnd)
+                    val storedValue = if (passChars.size >= 4 &&
+                        passChars[0] == 'E' && passChars[1] == 'N' && passChars[2] == 'C' && passChars[3] == '_'
+                    ) {
+                        String(passChars)
+                    } else {
+                        cryptoManager.encrypt(passChars)
                     }
-                    val nameStr = String(nameChars)
-                    com.max97k.pddf.util.MemoryUtils.wipe(nameChars)
-
-                    i++ // skip '|'
-
-                    val passChars = CharArray(passLen)
-                    for (j in 0 until passLen) {
-                        passChars[j] = chars[i++]
-                    }
-
-                    i++ // skip '\n'
-
-                    passwordDao.insertPassword(PasswordEntity(name = nameStr, passwordValue = String(passChars)))
-                    com.max97k.pddf.util.MemoryUtils.wipe(passChars)
+                    MemoryUtils.wipe(passChars)
+                    passwordDao.insertPassword(PasswordEntity(name = nameStr, passwordValue = storedValue))
                     count++
-                } else {
-                    i++
                 }
+                i = if (lineEnd < chars.size) lineEnd + 1 else chars.size
             }
 
-            com.max97k.pddf.util.MemoryUtils.wipe(chars)
+            MemoryUtils.wipe(chars)
             Result.Success(count)
         } catch (e: Exception) {
             Result.Error(e)

@@ -181,8 +181,8 @@ class RealWorldScenarioE2ETest {
         advanceUntilIdle()
 
         // 4. Verify batch state reset and processing halted cleanly
-        assertFalse("Processing should be completed/cancelled", viewModel.isProcessing.value)
-        assertFalse("Batch processing state should be false", viewModel.batchState.value.isProcessing)
+        assertFalse("Processing should be completed/cancelled", viewModel.uiState.value.isProcessing)
+        assertFalse("Batch processing state should be false", viewModel.uiState.value.batchState.isProcessing)
     }
 
     /**
@@ -202,9 +202,9 @@ class RealWorldScenarioE2ETest {
         viewModel.setSelectedUris(context, listOf(uri))
         advanceUntilIdle()
 
-        assertEquals(1, viewModel.selectedUris.value.size)
-        assertEquals(uri, viewModel.selectedUris.value[0])
-        assertEquals(1, viewModel.selectedFileNames.value.size)
+        assertEquals(1, viewModel.uiState.value.selectedUris.size)
+        assertEquals(uri, viewModel.uiState.value.selectedUris[0])
+        assertEquals(1, viewModel.uiState.value.selectedFileNames.size)
     }
 
     /**

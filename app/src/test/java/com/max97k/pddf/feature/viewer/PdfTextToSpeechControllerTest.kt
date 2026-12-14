@@ -45,8 +45,6 @@ class FakePdfRepository : PdfRepository {
     override suspend fun deleteDocumentInDirectory(directoryUriString: String, displayName: String): Boolean = true
     override fun openSafeInputStream(uriString: String): InputStream? = null
     override fun openSafeOutputStream(uriString: String): OutputStream? = null
-    override suspend fun exportPageAsImage(sourceUri: String, pageIndex: Int, outputUri: String, format: android.graphics.Bitmap.CompressFormat, quality: Int): Boolean = true
-    override suspend fun compressPdf(sourceUri: String, destUri: String): com.max97k.pddf.util.Result<Long> = com.max97k.pddf.util.Result.Success(0L)
     override suspend fun getOutline(sourceUri: String, passwordValue: String): List<com.max97k.pddf.feature.viewer.OutlineItem> = emptyList()
     override suspend fun addWatermark(sourceUri: String, destUri: String, text: String, opacity: Float, fontSize: Float): Boolean = true
     override suspend fun extractPages(sourceUri: String, destUri: String, pageRange: String): kotlin.Result<Int> = kotlin.Result.success(1)

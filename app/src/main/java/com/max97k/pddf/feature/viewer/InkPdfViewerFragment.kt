@@ -67,6 +67,8 @@ class InkPdfViewerFragment : PdfViewerFragment() {
 
     private val pagePollHandler = Handler(Looper.getMainLooper())
     private var pagePollRunnable: Runnable? = null
+    private var lastReportedPage: Int = -1
+    private var lastReportedTotalPages: Int = -1
     private var cachedGetFirstVisiblePageMethod: Method? = null
     private var cachedScrollToPageMethod: Method? = null
 
@@ -133,7 +135,11 @@ class InkPdfViewerFragment : PdfViewerFragment() {
                                 val pdfDoc = pdfDocumentField?.get(this@InkPdfViewerFragment) as? PdfDocument
                                 val totalPages = pdfDoc?.pageCount ?: 0
 
-                                onPageChanged?.invoke(page, totalPages)
+                                if (page != lastReportedPage || totalPages != lastReportedTotalPages) {
+                                    lastReportedPage = page
+                                    lastReportedTotalPages = totalPages
+                                    onPageChanged?.invoke(page, totalPages)
+                                }
                                 pagePollHandler.postDelayed(this, 1000)
                             } catch (_: Exception) {
                                 // Ignore transient reflection invocation failures

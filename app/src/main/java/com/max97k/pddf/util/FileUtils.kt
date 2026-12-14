@@ -67,55 +67,38 @@ object FileUtils {
         return finalName
     }
 
+    private val secureRandom = ThreadLocal.withInitial { SecureRandom() }
+
     /**
-     * Strictly implements DoD 5220.22-M 3-pass file shredding standard:
-     * - Pass 1: Overwrite with 0x00 (zeros)
-     * - Pass 2: Overwrite with 0xFF (ones)
-     * - Pass 3: Overwrite with cryptographic pseudo-random bytes
-     * Flushes hardware storage buffer with sync() after each pass before deletion.
+     * Implements DoD 5220.22-M 3-pass file shredding (0x00, 0xFF, CSPRNG) using
+     * buffered sequential I/O with one hardware fd.sync() per pass.
      */
     fun secureDelete(file: File?): Boolean {
         if (file == null || !file.exists()) return true
         return try {
             if (file.isFile && file.length() > 0) {
                 val length = file.length()
-                RandomAccessFile(file, "rws").use { raf ->
-                    val bufferSize = 4096.coerceAtMost(length.toInt()).coerceAtLeast(1)
+                RandomAccessFile(file, "rw").use { raf ->
+                    val bufferSize = minOf(256L * 1024L, length).toInt().coerceAtLeast(1)
                     val buffer = ByteArray(bufferSize)
-                    val random = SecureRandom()
+                    val random = secureRandom.get()!!
 
-                    // Pass 1: 0x00 (zero bytes)
-                    raf.seek(0)
-                    buffer.fill(0x00.toByte())
-                    var written = 0L
-                    while (written < length) {
-                        val toWrite = (length - written).coerceAtMost(buffer.size.toLong()).toInt()
-                        raf.write(buffer, 0, toWrite)
-                        written += toWrite
+                    fun overwritePass(fillRandom: Boolean, fillByte: Byte = 0) {
+                        raf.seek(0)
+                        if (!fillRandom) buffer.fill(fillByte)
+                        var written = 0L
+                        while (written < length) {
+                            if (fillRandom) random.nextBytes(buffer)
+                            val toWrite = minOf(buffer.size.toLong(), length - written).toInt()
+                            raf.write(buffer, 0, toWrite)
+                            written += toWrite
+                        }
+                        try { raf.fd.sync() } catch (_: Exception) {}
                     }
-                    try { raf.fd.sync() } catch (_: Exception) {}
 
-                    // Pass 2: 0xFF (all-ones bytes)
-                    raf.seek(0)
-                    buffer.fill(0xFF.toByte())
-                    written = 0L
-                    while (written < length) {
-                        val toWrite = (length - written).coerceAtMost(buffer.size.toLong()).toInt()
-                        raf.write(buffer, 0, toWrite)
-                        written += toWrite
-                    }
-                    try { raf.fd.sync() } catch (_: Exception) {}
-
-                    // Pass 3: Cryptographic pseudo-random bytes
-                    raf.seek(0)
-                    written = 0L
-                    while (written < length) {
-                        val toWrite = (length - written).coerceAtMost(buffer.size.toLong()).toInt()
-                        random.nextBytes(buffer)
-                        raf.write(buffer, 0, toWrite)
-                        written += toWrite
-                    }
-                    try { raf.fd.sync() } catch (_: Exception) {}
+                    overwritePass(fillRandom = false, fillByte = 0x00)
+                    overwritePass(fillRandom = false, fillByte = 0xFF.toByte())
+                    overwritePass(fillRandom = true)
                 }
             }
             file.delete()
@@ -170,6 +153,25 @@ object FileUtils {
                     }
                 }
                 null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun listDocumentNamesInTree(context: Context, treeUri: Uri): Set<String>? {
+        return try {
+            val docId = DocumentsContract.getTreeDocumentId(treeUri)
+            val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
+            val projection = arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+            context.contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                if (nameIndex == -1) return null
+                val names = HashSet<String>()
+                while (cursor.moveToNext()) {
+                    cursor.getString(nameIndex)?.let { names.add(it.lowercase()) }
+                }
+                names
             }
         } catch (_: Exception) {
             null

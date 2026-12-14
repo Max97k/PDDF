@@ -327,4 +327,19 @@
     <string name="oss_licenses_dialog_title">Licenças de código aberto</string>
     <string name="oss_licenses_empty">Nenhum metadado de licença incluído encontrado.</string>
     <string name="cd_release_notes">Ver notas da versão no GitHub</string>
+    <string name="msg_resume_from_page">Retomar da página %1$d?</string>
+    <string name="action_resume">Retomar</string>
+    <string name="cd_previous_page">Página anterior</string>
+    <string name="cd_pause">Pausar</string>
+    <string name="cd_play">Reproduzir</string>
+    <string name="cd_stop">Parar</string>
+    <string name="cd_next_page">Próxima página</string>
+    <string name="label_tts_speed">Velocidade: %1$.1fx</string>
+    <string name="label_tts_page">Página: %1$d / %2$s</string>
+    <string name="settings_section_export_metadata">Exportar metadados</string>
+    <string name="setting_granted_folders_count">Total de permissões ativas: %1$d</string>
+    <string name="auto_lock_1_min">1 min</string>
+    <string name="auto_lock_5_min">5 min</string>
+    <string name="auto_lock_15_min">15 min</string>
+    <string name="auto_lock_never">Nunca</string>
 </resources>

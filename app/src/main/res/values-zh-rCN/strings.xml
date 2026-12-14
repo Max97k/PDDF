@@ -325,4 +325,19 @@
     <string name="oss_licenses_dialog_title">开源许可声明</string>
     <string name="oss_licenses_empty">未找到打包的第三方开源许可信息。</string>
     <string name="cd_release_notes">查看 GitHub 版本更新说明</string>
+    <string name="msg_resume_from_page">要从第 %1$d 页继续阅读吗？</string>
+    <string name="action_resume">继续</string>
+    <string name="cd_previous_page">上一页</string>
+    <string name="cd_pause">暂停</string>
+    <string name="cd_play">播放</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_next_page">下一页</string>
+    <string name="label_tts_speed">语速：%1$.1fx</string>
+    <string name="label_tts_page">页数：%1$d / %2$s</string>
+    <string name="settings_section_export_metadata">导出元数据</string>
+    <string name="setting_granted_folders_count">当前有效权限：%1$d 个</string>
+    <string name="auto_lock_1_min">1 分钟</string>
+    <string name="auto_lock_5_min">5 分钟</string>
+    <string name="auto_lock_15_min">15 分钟</string>
+    <string name="auto_lock_never">从不</string>
 </resources>

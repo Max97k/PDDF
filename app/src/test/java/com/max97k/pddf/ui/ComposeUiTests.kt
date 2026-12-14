@@ -13,7 +13,6 @@ import com.max97k.pddf.ui.components.PasswordInputSection
 import com.max97k.pddf.feature.vault.SavePasswordDialog
 import com.max97k.pddf.ui.components.SelectedFilesCard
 import com.max97k.pddf.ui.components.DocumentDetailsCard
-import com.max97k.pddf.ui.components.ThemeDropdownMenu
 import com.max97k.pddf.feature.decrypt.BatchProgressDialog
 import com.max97k.pddf.feature.decrypt.AutoUnlockPasswordDialog
 import com.max97k.pddf.feature.vault.SavedPasswordListDialog
@@ -244,18 +243,6 @@ class ComposeUiTests {
     }
 
     @Test
-    fun themeDropdownMenu_selectionWorks() {
-        var selectedTheme: ThemeMode? = null
-        composeTestRule.setContent {
-            ThemeDropdownMenu(onThemeSelected = { selectedTheme = it })
-        }
-
-        composeTestRule.onNodeWithContentDescription("Theme Settings").performClick()
-        composeTestRule.onNodeWithText("AMOLED Black").performClick()
-        assert(selectedTheme == ThemeMode.AMOLED)
-    }
-
-    @Test
     fun mainActivity_launchesWithoutCrash() {
         val scenario = androidx.test.core.app.ActivityScenario.launch(com.max97k.pddf.MainActivity::class.java)
         scenario.onActivity { activity ->
@@ -359,7 +346,7 @@ class ComposeUiTests {
     fun uiPdfViewer_delegatesCorrectly() {
         var dismissed = false
         composeTestRule.setContent {
-            com.max97k.pddf.ui.PdfViewerDialog(
+            com.max97k.pddf.feature.viewer.PdfViewerDialog(
                 uri = android.net.Uri.parse("file:///ui_delegation.pdf"),
                 title = "UI Delegated PDF",
                 onDismiss = { dismissed = true }

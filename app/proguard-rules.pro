@@ -35,11 +35,6 @@
 -keep class com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 -keep class com.tom_roush.pdfbox.pdmodel.font.PDType3Font
 
-# Compose reflection
--keepclassmembers class * {
-    @androidx.compose.runtime.Composable *;
-}
-
 # Room reflections
 -keep class * extends androidx.room.RoomDatabase {
     <init>();
@@ -60,7 +55,6 @@
 }
 
 # DataStore & Protobuf
--keep class androidx.datastore.** { *; }
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;
 }
@@ -70,10 +64,16 @@
 -keep class com.max97k.pddf.PdfMetadata { *; }
 -keep class com.max97k.pddf.data.ThemeMode { *; }
 
-# AndroidX PDF Viewer
--keep class androidx.pdf.** { *; }
+# AndroidX PDF Viewer (keep reflection targets used by InkPdfViewerFragment)
+-keepclassmembers class androidx.pdf.viewer.fragment.PdfViewerFragment {
+    *** pdfView;
+    *** pdfDocument;
+}
+-keepclassmembers class androidx.pdf.view.PdfView {
+    public int getFirstVisiblePage();
+    public void scrollToPage(int);
+}
 -dontwarn androidx.pdf.**
-
 
 # kotlinx.serialization (Navigation type-safe routes)
 -keepattributes *Annotation*, InnerClasses

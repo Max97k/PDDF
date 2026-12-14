@@ -28,13 +28,22 @@ interface PdfRepository {
         passwordValue: String
     ): DecryptStatus
 
-    suspend fun exportPageAsImage(
+    /**
+     * Single-load multi-password candidate decryption.
+     * Returns Pair(status, matchedIndex) where matchedIndex is the 0-based index in [candidates], or -1.
+     */
+    suspend fun decryptWithCandidates(
         sourceUri: String,
-        pageIndex: Int,
-        outputUri: String,
-        format: android.graphics.Bitmap.CompressFormat,
-        quality: Int
-    ): Boolean
+        destUri: String,
+        candidates: List<CharArray>
+    ): Pair<DecryptStatus, Int> {
+        for ((index, chars) in candidates.withIndex()) {
+            val status = decrypt(sourceUri, destUri, chars)
+            if (status == DecryptStatus.SUCCESS) return status to index
+            if (status != DecryptStatus.WRONG_PASSWORD) return status to -1
+        }
+        return DecryptStatus.WRONG_PASSWORD to -1
+    }
 
     suspend fun reEncrypt(
         sourceUri: String,
@@ -47,11 +56,6 @@ interface PdfRepository {
         sourceUri: String,
         passwordValue: String = ""
     ): PdfMetadata?
-
-    suspend fun compressPdf(
-        sourceUri: String,
-        destUri: String
-    ): com.max97k.pddf.util.Result<Long>
 
     suspend fun getOutline(
         sourceUri: String,
@@ -95,6 +99,8 @@ interface PdfRepository {
         displayName: String
     ): String?
 
+    suspend fun listDocumentNamesInDirectory(directoryUriString: String): Set<String>? = null
+
     suspend fun deleteDocumentInDirectory(
         directoryUriString: String,
         displayName: String
@@ -113,6 +119,8 @@ interface PdfRepository {
     ): Boolean
 
     suspend fun extractPageText(sourceUri: String, page: Int): String? = null
+
+    suspend fun extractAllPagesText(sourceUri: String): List<String>? = null
 
     suspend fun getPageCount(sourceUri: String): Int = 0
 }

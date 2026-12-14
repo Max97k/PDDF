@@ -121,7 +121,7 @@ private val OledBlackColorScheme =
     onBackground = Color.White,
     onSurface = Color.White,
     surfaceVariant = Color(0xFF171B20),
-    onSurfaceVariant = Color.White,
+    onSurfaceVariant = md_theme_dark_onSurfaceVariant,
     outline = Color(0xFF8D9199),
     outlineVariant = Color(0xFF383E48),
     surfaceDim = Color.Black,
@@ -158,7 +158,7 @@ fun MyApplicationTheme(
                   onBackground = Color.White,
                   onSurface = Color.White,
                   surfaceVariant = Color(0xFF171B20),
-                  onSurfaceVariant = Color.White,
+                  onSurfaceVariant = md_theme_dark_onSurfaceVariant,
                   outlineVariant = Color(0xFF383E48)
               )
           } else {

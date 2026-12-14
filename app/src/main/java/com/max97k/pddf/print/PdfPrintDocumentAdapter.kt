@@ -12,8 +12,7 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.util.Log
-import com.max97k.pddf.util.FileUtils
-import java.io.File
+import com.max97k.pddf.util.PageRangeParser
 import java.io.FileOutputStream
 import java.io.InputStream
 import androidx.pdf.PdfDocument
@@ -75,26 +74,8 @@ class PdfPrintDocumentAdapter(
             val pagesToPrint = mutableSetOf<Int>()
 
             if (customPageRange != null) {
-                val parts = customPageRange.split(",")
-                for (part in parts) {
-                    val trim = part.trim()
-                    if (trim.contains("-")) {
-                        val rangeParts = trim.split("-")
-                        if (rangeParts.size == 2) {
-                            val start = rangeParts[0].toIntOrNull()
-                            val end = rangeParts[1].toIntOrNull()
-                            if (start != null && end != null && start > 0 && end <= totalPages && start <= end) {
-                                for (i in start..end) {
-                                    pagesToPrint.add(i - 1)
-                                }
-                            }
-                        }
-                    } else {
-                        val page = trim.toIntOrNull()
-                        if (page != null && page > 0 && page <= totalPages) {
-                            pagesToPrint.add(page - 1)
-                        }
-                    }
+                for (pageNum in PageRangeParser.parse(customPageRange, totalPages)) {
+                    pagesToPrint.add(pageNum - 1)
                 }
             } else {
                 for (pageRange in pages) {

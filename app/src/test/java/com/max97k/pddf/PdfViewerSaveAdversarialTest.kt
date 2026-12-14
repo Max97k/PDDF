@@ -142,10 +142,10 @@ class PdfViewerSaveAdversarialTest {
             loadedDoc.close()
 
             // Verify ViewModel state
-            assertEquals(destUri, viewModel.lastDecryptedUri.value)
-            assertFalse(viewModel.isProcessing.value)
+            assertEquals(destUri, viewModel.uiState.value.lastDecryptedUri)
+            assertFalse(viewModel.uiState.value.isProcessing)
             val expectedSuccess = context.getString(R.string.summary_decrypted_saved, 1)
-            assertEquals(expectedSuccess, viewModel.statusMessage.value)
+            assertEquals(expectedSuccess, viewModel.uiState.value.statusMessage)
 
             // Verify toast effect
             val effect = awaitItem()
@@ -173,11 +173,11 @@ class PdfViewerSaveAdversarialTest {
             advanceUntilIdle()
 
             // Verify lastDecryptedUri is not set to destUri
-            assertNull("lastDecryptedUri must not be set on 0-byte failure", viewModel.lastDecryptedUri.value)
-            assertFalse(viewModel.isProcessing.value)
+            assertNull("lastDecryptedUri must not be set on 0-byte failure", viewModel.uiState.value.lastDecryptedUri)
+            assertFalse(viewModel.uiState.value.isProcessing)
 
             val expectedError = context.getString(R.string.summary_error, 1)
-            assertEquals(expectedError, viewModel.statusMessage.value)
+            assertEquals(expectedError, viewModel.uiState.value.statusMessage)
 
             val effect = awaitItem()
             assertTrue(effect is UiEffect.ShowToast)
@@ -206,11 +206,11 @@ class PdfViewerSaveAdversarialTest {
             customVm.copyUriStream(context, dummySource, dummyDest)
             advanceUntilIdle()
 
-            assertFalse(customVm.isProcessing.value)
-            assertNull(customVm.lastDecryptedUri.value)
+            assertFalse(customVm.uiState.value.isProcessing)
+            assertNull(customVm.uiState.value.lastDecryptedUri)
 
             val expectedError = context.getString(R.string.summary_error, 1)
-            assertEquals(expectedError, customVm.statusMessage.value)
+            assertEquals(expectedError, customVm.uiState.value.statusMessage)
 
             val effect = awaitItem()
             assertTrue(effect is UiEffect.ShowToast)
@@ -245,11 +245,11 @@ class PdfViewerSaveAdversarialTest {
             customVm.copyUriStream(context, dummySource, dummyDest)
             advanceUntilIdle()
 
-            assertFalse("App must not hang on stream exception", customVm.isProcessing.value)
-            assertNull(customVm.lastDecryptedUri.value)
+            assertFalse("App must not hang on stream exception", customVm.uiState.value.isProcessing)
+            assertNull(customVm.uiState.value.lastDecryptedUri)
 
             val expectedError = context.getString(R.string.summary_error, 1)
-            assertEquals(expectedError, customVm.statusMessage.value)
+            assertEquals(expectedError, customVm.uiState.value.statusMessage)
 
             val effect = awaitItem()
             assertTrue(effect is UiEffect.ShowToast)
@@ -280,11 +280,11 @@ class PdfViewerSaveAdversarialTest {
             customVm.copyUriStream(context, sourceUri, dummyDest)
             advanceUntilIdle()
 
-            assertFalse(customVm.isProcessing.value)
-            assertNull(customVm.lastDecryptedUri.value)
+            assertFalse(customVm.uiState.value.isProcessing)
+            assertNull(customVm.uiState.value.lastDecryptedUri)
 
             val expectedError = context.getString(R.string.summary_error, 1)
-            assertEquals(expectedError, customVm.statusMessage.value)
+            assertEquals(expectedError, customVm.uiState.value.statusMessage)
 
             val effect = awaitItem()
             assertTrue(effect is UiEffect.ShowToast)

@@ -3,7 +3,6 @@
 package com.max97k.pddf
 
 import com.max97k.pddf.domain.model.AppUpdateStatus
-import com.max97k.pddf.domain.model.PdfUiState
 import com.max97k.pddf.domain.repository.AppUpdateRepository
 import com.max97k.pddf.domain.repository.PdfRepository
 import com.max97k.pddf.domain.usecase.AutoUnlockUseCase
@@ -38,13 +37,7 @@ class CleanArchitectureBoundaryTest {
         AppUpdateStatus.Downloaded::class.java,
         AppUpdateStatus.Failed::class.java,
         AppUpdateStatus.UpToDate::class.java,
-        AppUpdateRepository::class.java,
-        PdfUiState::class.java,
-        PdfUiState.Idle::class.java,
-        PdfUiState.Selected::class.java,
-        PdfUiState.Processing::class.java,
-        PdfUiState.Success::class.java,
-        PdfUiState.Error::class.java
+        AppUpdateRepository::class.java
     )
 
     private val forbiddenUiPackages = listOf(
@@ -107,23 +100,23 @@ class CleanArchitectureBoundaryTest {
 
     @Test
     fun domainModels_areImmutable() {
-        // Verify PdfUiState hierarchy is sealed interface and all state variants are data classes / objects
-        assertTrue("PdfUiState must be an interface", PdfUiState::class.java.isInterface)
+        assertTrue("AppUpdateStatus must be an interface", AppUpdateStatus::class.java.isInterface)
 
         val subclasses = listOf(
-            PdfUiState.Idle::class.java,
-            PdfUiState.Selected::class.java,
-            PdfUiState.Processing::class.java,
-            PdfUiState.Success::class.java,
-            PdfUiState.Error::class.java
+            AppUpdateStatus.Idle::class.java,
+            AppUpdateStatus.Checking::class.java,
+            AppUpdateStatus.Available::class.java,
+            AppUpdateStatus.Downloading::class.java,
+            AppUpdateStatus.Downloaded::class.java,
+            AppUpdateStatus.Failed::class.java,
+            AppUpdateStatus.UpToDate::class.java
         )
 
         for (subclass in subclasses) {
             assertTrue(
-                "Subclass ${subclass.simpleName} must implement PdfUiState",
-                PdfUiState::class.java.isAssignableFrom(subclass)
+                "Subclass ${subclass.simpleName} must implement AppUpdateStatus",
+                AppUpdateStatus::class.java.isAssignableFrom(subclass)
             )
-            // Fields in data classes must be immutable (no public mutable fields)
             for (field in subclass.declaredFields) {
                 assertFalse(
                     "Field ${field.name} in ${subclass.simpleName} should not be public non-final",

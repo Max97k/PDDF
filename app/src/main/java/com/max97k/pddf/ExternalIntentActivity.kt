@@ -115,16 +115,19 @@ class ExternalIntentActivity : ComponentActivity() {
         }
 
         internal fun sanitizeFileName(rawName: String): String {
-            val baseName = rawName
+            var cleaned = rawName
+                .replace(Regex("[\\p{Cntrl}]"), "")
                 .substringAfterLast('/')
                 .substringAfterLast('\\')
-                .replace("..", "_")
-                .replace(Regex("[\\p{Cntrl}]"), "")
                 .trim()
-            return if (baseName.isBlank() || baseName == "." || baseName == "_") {
+            while (cleaned.contains("..")) {
+                cleaned = cleaned.replace("..", "_")
+            }
+            cleaned = cleaned.trimStart('.')
+            return if (cleaned.isBlank() || cleaned == "." || cleaned == "_") {
                 "document.pdf"
             } else {
-                baseName
+                cleaned
             }
         }
 
@@ -158,6 +161,10 @@ class ExternalIntentActivity : ComponentActivity() {
             for (uri in uris) {
                 val safeName = sanitizeFileName(FileUtils.getFileName(context, uri))
                 val destFile = resolveUniqueFile(sessionDir, safeName)
+                if (!destFile.canonicalPath.startsWith(sessionDir.canonicalPath + File.separator)) {
+                    resultUris.add(uri)
+                    continue
+                }
                 var copiedOk = false
                 try {
                     val input = context.contentResolver.openInputStream(uri)

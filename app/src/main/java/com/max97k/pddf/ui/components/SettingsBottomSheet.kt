@@ -2,16 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui.components
 
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -37,34 +45,78 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import com.max97k.pddf.R
-import com.max97k.pddf.data.ThemeMode
 import com.max97k.pddf.data.DensityMode
+import com.max97k.pddf.data.NotificationPreference
+import com.max97k.pddf.data.ThemeMode
 
-/**
- * Settings ModalBottomSheet — consolidates all user-configurable preferences.
- *
- * Sections:
- *  1. Appearance — Theme & Density selection with M3 Segmented Buttons
- *  2. Notifications — Batch completion preferences
- *  3. Language — System default and 7 supported locales
- *  4. Privacy & Storage — Screenshot protection and SAF permissions
- */
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSectionHeader(
+    title: String,
+    subtitle: String? = null
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+    )
+    if (subtitle != null) {
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun <T> SegmentedSettingSection(
+    title: String,
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    subtitle: String? = null
+) {
+    SettingsSectionHeader(title = title, subtitle = subtitle)
+    Spacer(modifier = Modifier.height(6.dp))
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+    ) {
+        options.forEachIndexed { index, (option, label) ->
+            SegmentedButton(
+                selected = selected == option,
+                onClick = { onSelect(option) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                label = {
+                    Text(
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsBottomSheet(
     currentTheme: ThemeMode,
     currentDensity: DensityMode,
-    currentBatchNotificationPreference: com.max97k.pddf.data.NotificationPreference,
+    currentBatchNotificationPreference: NotificationPreference,
     screenshotProtectionEnabled: Boolean,
     currentAutoLockDuration: Long,
     onThemeSelected: (ThemeMode) -> Unit,
     onDensitySelected: (DensityMode) -> Unit,
-    onBatchNotificationSelected: (com.max97k.pddf.data.NotificationPreference) -> Unit,
+    onBatchNotificationSelected: (NotificationPreference) -> Unit,
     onScreenshotProtectionToggled: (Boolean) -> Unit,
     onExportCsv: () -> Unit,
     onExportJson: () -> Unit,
@@ -74,12 +126,9 @@ fun SettingsBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scrollState = rememberScrollState()
+    val transparentListColors = ListItemDefaults.colors(containerColor = Color.Transparent)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        modifier = modifier
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,181 +141,82 @@ fun SettingsBottomSheet(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
-
             HorizontalDivider()
             Spacer(modifier = Modifier.height(12.dp))
 
-            // ── Appearance Section ─────────────────────────────────────────
-            Text(
-                text = stringResource(R.string.settings_section_appearance),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
-
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
             Spacer(modifier = Modifier.height(6.dp))
-
-            val themeEntries = listOf(
-                ThemeMode.SYSTEM to stringResource(R.string.theme_system_default),
-                ThemeMode.LIGHT  to stringResource(R.string.theme_light),
-                ThemeMode.DARK   to stringResource(R.string.theme_dark),
-                ThemeMode.AMOLED to stringResource(R.string.theme_amoled),
-                ThemeMode.OLED_BLACK to stringResource(R.string.theme_oled_black)
-            )
-
-            SingleChoiceSegmentedButtonRow(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                themeEntries.forEachIndexed { index, (mode, label) ->
-                    SegmentedButton(
-                        selected = currentTheme == mode,
-                        onClick = { onThemeSelected(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = themeEntries.size),
-                        label = {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
+                listOf(
+                    ThemeMode.SYSTEM to stringResource(R.string.theme_system_default),
+                    ThemeMode.LIGHT to stringResource(R.string.theme_light),
+                    ThemeMode.DARK to stringResource(R.string.theme_dark),
+                    ThemeMode.AMOLED to stringResource(R.string.theme_amoled),
+                    ThemeMode.OLED_BLACK to stringResource(R.string.theme_oled_black)
+                ).forEach { (option, label) ->
+                    FilterChip(
+                        selected = currentTheme == option,
+                        onClick = { onThemeSelected(option) },
+                        label = { Text(text = label, style = MaterialTheme.typography.labelMedium) }
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // ── Density Section ─────────────────────────────────────────
-            Text(
-                text = stringResource(R.string.settings_section_density),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+            SegmentedSettingSection(
+                title = stringResource(R.string.settings_section_density),
+                options = listOf(
+                    DensityMode.COMPACT to stringResource(R.string.density_compact),
+                    DensityMode.STANDARD to stringResource(R.string.density_standard),
+                    DensityMode.COMFORTABLE to stringResource(R.string.density_comfortable)
+                ),
+                selected = currentDensity,
+                onSelect = onDensitySelected
             )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            val densityEntries = listOf(
-                DensityMode.COMPACT to stringResource(R.string.density_compact),
-                DensityMode.STANDARD  to stringResource(R.string.density_standard),
-                DensityMode.COMFORTABLE   to stringResource(R.string.density_comfortable)
-            )
-
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-            ) {
-                densityEntries.forEachIndexed { index, (mode, label) ->
-                    SegmentedButton(
-                        selected = currentDensity == mode,
-                        onClick = { onDensitySelected(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = densityEntries.size),
-                        label = {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    )
-                }
-            }
 
             Spacer(modifier = Modifier.height(14.dp))
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // ── Notifications Section ──────────────────────────────────────
-            Text(
-                text = stringResource(R.string.settings_section_notifications),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+            SegmentedSettingSection(
+                title = stringResource(R.string.settings_section_notifications),
+                subtitle = stringResource(R.string.settings_notify_batch_completion),
+                options = listOf(
+                    NotificationPreference.SOUND to stringResource(R.string.settings_notify_sound),
+                    NotificationPreference.VIBRATION to stringResource(R.string.settings_notify_vibration),
+                    NotificationPreference.SILENT to stringResource(R.string.settings_notify_silent)
+                ),
+                selected = currentBatchNotificationPreference,
+                onSelect = onBatchNotificationSelected
             )
-
-            Text(
-                text = stringResource(R.string.settings_notify_batch_completion),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            val notificationEntries = listOf(
-                com.max97k.pddf.data.NotificationPreference.SOUND to stringResource(R.string.settings_notify_sound),
-                com.max97k.pddf.data.NotificationPreference.VIBRATION to stringResource(R.string.settings_notify_vibration),
-                com.max97k.pddf.data.NotificationPreference.SILENT to stringResource(R.string.settings_notify_silent)
-            )
-
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-            ) {
-                notificationEntries.forEachIndexed { index, (mode, label) ->
-                    SegmentedButton(
-                        selected = currentBatchNotificationPreference == mode,
-                        onClick = { onBatchNotificationSelected(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = notificationEntries.size),
-                        label = {
-                            Text(
-                                text = label,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        }
-                    )
-                }
-            }
 
             Spacer(modifier = Modifier.height(14.dp))
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
-            // ── Export Section ────────────────────────────────────────────
-            Text(
-                text = "Export Metadata",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
-
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_export_metadata))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_export_csv_title)) },
                 supportingContent = { Text(stringResource(R.string.setting_export_csv_desc)) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onExportCsv()
-                        onDismiss()
-                    }
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { onExportCsv(); onDismiss() }
             )
-
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_export_json_title)) },
                 supportingContent = { Text(stringResource(R.string.setting_export_json_desc)) },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onExportJson()
-                        onDismiss()
-                    }
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { onExportJson(); onDismiss() }
             )
 
             Spacer(modifier = Modifier.height(8.dp))
             HorizontalDivider()
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ── Language Section ───────────────────────────────────────────
             var expandedLanguage by remember { mutableStateOf(false) }
             val currentLocales = AppCompatDelegate.getApplicationLocales()
             val rawLangTag = if (currentLocales.isEmpty) "" else (currentLocales.toLanguageTags().split(",").firstOrNull() ?: "")
@@ -291,42 +241,25 @@ fun SettingsBottomSheet(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_section_language)) },
                 supportingContent = { Text(currentLanguageLabel) },
-                trailingContent = {
-                    androidx.compose.material3.Icon(
-                        Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(R.string.settings_section_language)
-                    )
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expandedLanguage = !expandedLanguage }
+                trailingContent = { Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.settings_section_language)) },
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { expandedLanguage = !expandedLanguage }
             )
-
             if (expandedLanguage) {
                 languageOptions.forEach { (tag, label) ->
-                    val isSelected = tag.equals(currentLangTag, ignoreCase = true)
                     ListItem(
                         headlineContent = { Text(label) },
                         trailingContent = {
-                            if (isSelected) {
-                                Text(
-                                    text = stringResource(R.string.symbol_checkmark),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                            if (tag.equals(currentLangTag, ignoreCase = true)) {
+                                Text(stringResource(R.string.symbol_checkmark), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                             }
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = transparentListColors,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 32.dp)
                             .clickable {
-                                val localeList = if (tag.isEmpty()) {
-                                    LocaleListCompat.getEmptyLocaleList()
-                                } else {
-                                    LocaleListCompat.forLanguageTags(tag)
-                                }
+                                val localeList = if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
                                 AppCompatDelegate.setApplicationLocales(localeList)
                                 expandedLanguage = false
                             }
@@ -339,119 +272,66 @@ fun SettingsBottomSheet(
             HorizontalDivider()
             Spacer(modifier = Modifier.height(8.dp))
 
-            // ── Privacy Section ────────────────────────────────────────────
-
-            Text(
-                text = stringResource(R.string.settings_section_privacy),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
-
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_privacy))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_screenshot_protection)) },
                 supportingContent = { Text(stringResource(R.string.settings_screenshot_protection_desc)) },
-                trailingContent = {
-                    Switch(
-                        checked = screenshotProtectionEnabled,
-                        onCheckedChange = onScreenshotProtectionToggled
-                    )
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onScreenshotProtectionToggled(!screenshotProtectionEnabled) }
+                trailingContent = { Switch(checked = screenshotProtectionEnabled, onCheckedChange = onScreenshotProtectionToggled) },
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { onScreenshotProtectionToggled(!screenshotProtectionEnabled) }
             )
 
-            // ── Storage Permissions Section ────────────────────────────────
             Spacer(modifier = Modifier.height(8.dp))
             HorizontalDivider()
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(
-                text = stringResource(R.string.settings_section_storage),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
-            )
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_storage))
 
             val context = LocalContext.current
             var showSafDialog by remember { mutableStateOf(false) }
-            val persistedCount = remember(showSafDialog) {
-                context.contentResolver.persistedUriPermissions.size
-            }
+            val persistedCount = remember(showSafDialog) { context.contentResolver.persistedUriPermissions.size }
 
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_granted_folders_title)) },
-                supportingContent = { Text("Total active permissions: $persistedCount") },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showSafDialog = true }
+                supportingContent = { Text(stringResource(R.string.setting_granted_folders_count, persistedCount)) },
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { showSafDialog = true }
             )
-
             if (showSafDialog) {
-                SafPermissionsDialog(
-                    onDismiss = { showSafDialog = false }
-                )
+                SafPermissionsDialog(onDismiss = { showSafDialog = false })
             }
 
-            // Auto-Lock Section
             var expandedAutoLock by remember { mutableStateOf(false) }
+            val autoLockOptions = listOf(
+                60000L to stringResource(R.string.auto_lock_1_min),
+                300000L to stringResource(R.string.auto_lock_5_min),
+                900000L to stringResource(R.string.auto_lock_15_min),
+                -1L to stringResource(R.string.auto_lock_never)
+            )
+            val currentAutoLockLabel = autoLockOptions.firstOrNull { it.first == currentAutoLockDuration }?.second
+                ?: stringResource(R.string.auto_lock_never)
 
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_auto_lock_title)) },
-                supportingContent = {
-                    val durationText = when (currentAutoLockDuration) {
-                        60000L -> "1 min"
-                        300000L -> "5 min"
-                        900000L -> "15 min"
-                        else -> "Never"
-                    }
-                    Text(durationText)
-                },
-                trailingContent = {
-                    androidx.compose.material3.Icon(
-                        androidx.compose.material.icons.Icons.Default.ArrowDropDown,
-                        contentDescription = stringResource(R.string.cd_select_auto_lock)
-                    )
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expandedAutoLock = !expandedAutoLock }
+                supportingContent = { Text(currentAutoLockLabel) },
+                trailingContent = { Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.cd_select_auto_lock)) },
+                colors = transparentListColors,
+                modifier = Modifier.fillMaxWidth().clickable { expandedAutoLock = !expandedAutoLock }
             )
-
             if (expandedAutoLock) {
-                val autoLockOptions = listOf(
-                    60000L to "1 min",
-                    300000L to "5 min",
-                    900000L to "15 min",
-                    -1L to "Never"
-                )
-
                 autoLockOptions.forEach { (duration, label) ->
                     ListItem(
                         headlineContent = { Text(label) },
                         trailingContent = {
                             if (currentAutoLockDuration == duration || (duration == -1L && currentAutoLockDuration <= 0)) {
-                                Text(
-                                    text = stringResource(R.string.symbol_checkmark),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Text(stringResource(R.string.symbol_checkmark), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                             }
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        colors = transparentListColors,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 32.dp)
-                            .clickable(
-                                onClick = {
-                                    onAutoLockDurationSelected(duration)
-                                    expandedAutoLock = false
-                                }
-                            )
+                            .clickable { onAutoLockDurationSelected(duration); expandedAutoLock = false }
                             .semantics { role = Role.RadioButton }
                     )
                 }

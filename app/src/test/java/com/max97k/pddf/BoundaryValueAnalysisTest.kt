@@ -209,14 +209,14 @@ class BoundaryValueAnalysisTest {
         viewModel.setSelectedUris(context, emptyList())
         advanceUntilIdle()
 
-        assertTrue(viewModel.selectedUris.value.isEmpty())
-        assertTrue(viewModel.selectedFileNames.value.isEmpty())
-        assertNull(viewModel.selectedMetadata.value)
+        assertTrue(viewModel.uiState.value.selectedUris.isEmpty())
+        assertTrue(viewModel.uiState.value.selectedFileNames.isEmpty())
+        assertNull(viewModel.uiState.value.selectedMetadata)
     }
 
     @Test
     fun boundary_backgroundTimeout_exactBoundaryTesting() {
-        viewModel.password.value = "SensitiveSecret"
+        viewModel.updateStateForTesting { it.copy(password = "SensitiveSecret") }
         val field = MainViewModel::class.java.getDeclaredField("backgroundTime")
         field.isAccessible = true
 
@@ -224,13 +224,13 @@ class BoundaryValueAnalysisTest {
         viewModel.onAppBackgrounded()
         field.setLong(viewModel, System.currentTimeMillis() - 59900L)
         viewModel.onAppForegrounded()
-        assertEquals("SensitiveSecret", viewModel.password.value)
+        assertEquals("SensitiveSecret", viewModel.uiState.value.password)
 
         // Case 2: 60,050ms (boundary above 60s timeout) -> CLEARED
         viewModel.onAppBackgrounded()
         field.setLong(viewModel, System.currentTimeMillis() - 60050L)
         viewModel.onAppForegrounded()
-        assertEquals("", viewModel.password.value)
+        assertEquals("", viewModel.uiState.value.password)
     }
 
     @Test

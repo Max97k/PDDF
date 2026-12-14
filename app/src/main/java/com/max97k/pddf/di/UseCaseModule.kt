@@ -9,7 +9,6 @@ import com.max97k.pddf.domain.usecase.BatchProcessUseCase
 import com.max97k.pddf.domain.usecase.DecryptPdfUseCase
 import com.max97k.pddf.domain.usecase.PasswordVaultUseCase
 import com.max97k.pddf.domain.usecase.ReversePdfPagesUseCase
-import com.max97k.pddf.domain.usecase.ExportPlainTextUseCase
 import com.max97k.pddf.domain.usecase.ExportMetadataReportUseCase
 import dagger.Module
 import dagger.Provides
@@ -81,27 +80,9 @@ class UseCaseModule {
 
     @Provides
     @Singleton
-    fun provideExportPlainTextUseCase(
-        pdfRepository: PdfRepository,
-        @IoDispatcher ioDispatcher: CoroutineDispatcher
-    ): ExportPlainTextUseCase {
-        return ExportPlainTextUseCase(pdfRepository, ioDispatcher)
-    }
-
-    @Provides
-    @Singleton
     fun provideExportMetadataReportUseCase(
         @IoDispatcher ioDispatcher: CoroutineDispatcher
     ): ExportMetadataReportUseCase {
         return ExportMetadataReportUseCase(ioDispatcher)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSuggestDocumentTitleUseCase(
-        pdfRepository: PdfRepository,
-        @IoDispatcher ioDispatcher: CoroutineDispatcher
-    ): com.max97k.pddf.domain.usecase.SuggestDocumentTitleUseCase {
-        return com.max97k.pddf.domain.usecase.SuggestDocumentTitleUseCase(pdfRepository, ioDispatcher)
     }
 }

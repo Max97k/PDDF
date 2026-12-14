@@ -73,11 +73,11 @@ class MainViewModelTest {
 
     @Test
     fun testInitialState() {
-        assertEquals(ConflictMode.SAVE_AS_COPY, viewModel.conflictMode.value)
-        assertFalse(viewModel.rememberConflictChoice.value)
-        assertTrue(viewModel.selectedUris.value.isEmpty())
-        assertFalse(viewModel.isProcessing.value)
-        assertNull(viewModel.statusMessage.value)
+        assertEquals(ConflictMode.SAVE_AS_COPY, viewModel.uiState.value.conflictMode)
+        assertFalse(viewModel.uiState.value.rememberConflictChoice)
+        assertTrue(viewModel.uiState.value.selectedUris.isEmpty())
+        assertFalse(viewModel.uiState.value.isProcessing)
+        assertNull(viewModel.uiState.value.statusMessage)
     }
 
     @Test
@@ -85,19 +85,19 @@ class MainViewModelTest {
         viewModel.updateConflictSettings(ConflictMode.OVERWRITE, true)
         advanceUntilIdle()
 
-        assertEquals(ConflictMode.OVERWRITE, viewModel.conflictMode.value)
-        assertTrue(viewModel.rememberConflictChoice.value)
+        assertEquals(ConflictMode.OVERWRITE, viewModel.uiState.value.conflictMode)
+        assertTrue(viewModel.uiState.value.rememberConflictChoice)
 
         // Verify persistence in another ViewModel instance
         val newViewModel = createTestMainViewModel(application, repository, ioDispatcher = testDispatcher)
         advanceUntilIdle()
-        assertEquals(ConflictMode.OVERWRITE, newViewModel.conflictMode.value)
-        assertTrue(newViewModel.rememberConflictChoice.value)
+        assertEquals(ConflictMode.OVERWRITE, newViewModel.uiState.value.conflictMode)
+        assertTrue(newViewModel.uiState.value.rememberConflictChoice)
 
         // Toggle back off
         viewModel.updateConflictSettings(ConflictMode.SAVE_AS_COPY, false)
         advanceUntilIdle()
-        assertFalse(viewModel.rememberConflictChoice.value)
+        assertFalse(viewModel.uiState.value.rememberConflictChoice)
     }
 
     @Test
@@ -127,10 +127,10 @@ class MainViewModelTest {
         viewModel.setSelectedUris(application, listOf(pdfUri, txtUri))
         advanceUntilIdle()
 
-        assertEquals(1, viewModel.selectedUris.value.size)
-        assertEquals(pdfUri, viewModel.selectedUris.value[0])
-        assertEquals(1, viewModel.selectedFileNames.value.size)
-        assertEquals("document.pdf", viewModel.selectedFileNames.value[0])
+        assertEquals(1, viewModel.uiState.value.selectedUris.size)
+        assertEquals(pdfUri, viewModel.uiState.value.selectedUris[0])
+        assertEquals(1, viewModel.uiState.value.selectedFileNames.size)
+        assertEquals("document.pdf", viewModel.uiState.value.selectedFileNames[0])
     }
 
     @Test
@@ -237,11 +237,9 @@ class MainViewModelTest {
         viewModel.handleExternalPdfIntent(application, Uri.fromFile(corruptFile))
         advanceUntilIdle()
 
-        assertFalse(viewModel.showAutoUnlockPasswordPrompt.value)
-        assertFalse(viewModel.isAutoUnlocking.value)
         assertFalse(viewModel.uiState.value.showAutoUnlockPasswordPrompt)
         assertFalse(viewModel.uiState.value.isAutoUnlocking)
-        val statusMsg = viewModel.statusMessage.value ?: viewModel.uiState.value.statusMessage
+        val statusMsg = viewModel.uiState.value.statusMessage
         org.junit.Assert.assertNotNull(statusMsg)
         assertTrue(statusMsg!!.contains("Corrupted") || statusMsg.contains("Failed") || statusMsg.contains("Error"))
     }
@@ -271,11 +269,9 @@ class MainViewModelTest {
         customViewModel.handleExternalPdfIntent(application, Uri.parse("content://dummy/unsupported.pdf"))
         advanceUntilIdle()
 
-        assertFalse(customViewModel.showAutoUnlockPasswordPrompt.value)
-        assertFalse(customViewModel.isAutoUnlocking.value)
         assertFalse(customViewModel.uiState.value.showAutoUnlockPasswordPrompt)
         assertFalse(customViewModel.uiState.value.isAutoUnlocking)
-        val statusMsg = customViewModel.statusMessage.value ?: customViewModel.uiState.value.statusMessage
+        val statusMsg = customViewModel.uiState.value.statusMessage
         org.junit.Assert.assertNotNull(statusMsg)
         assertTrue(statusMsg!!.contains("Unsupported encryption"))
     }
@@ -309,14 +305,13 @@ class MainViewModelTest {
 
         // Set initial state showing prompt
         customViewModel.updateStateForTesting { it.copy(showAutoUnlockPasswordPrompt = true) }
-        assertTrue(customViewModel.showAutoUnlockPasswordPrompt.value)
+        assertTrue(customViewModel.uiState.value.showAutoUnlockPasswordPrompt)
 
         customViewModel.unlockWithManualPassword(application, Uri.parse("content://dummy/test.pdf"), "password", false)
         advanceUntilIdle()
 
-        assertFalse(customViewModel.showAutoUnlockPasswordPrompt.value)
         assertFalse(customViewModel.uiState.value.showAutoUnlockPasswordPrompt)
-        val statusMsg = customViewModel.statusMessage.value ?: customViewModel.uiState.value.statusMessage
+        val statusMsg = customViewModel.uiState.value.statusMessage
         org.junit.Assert.assertNotNull(statusMsg)
         assertTrue(statusMsg!!.contains(application.getString(R.string.summary_unsupported, 1)))
     }
@@ -332,7 +327,7 @@ class MainViewModelTest {
         viewModel.setSelectedUris(application, listOf(Uri.fromFile(corruptFile)))
         advanceUntilIdle()
 
-        val statusMsg = viewModel.statusMessage.value ?: viewModel.uiState.value.statusMessage
+        val statusMsg = viewModel.uiState.value.statusMessage
         org.junit.Assert.assertNotNull(statusMsg)
         assertTrue(statusMsg!!.contains(corruptFile.name))
         assertTrue(statusMsg.contains("corrupted") || statusMsg.contains("unreadable"))
@@ -355,7 +350,6 @@ class MainViewModelTest {
         viewModel.onAction(MainUiAction.SelectFiles(listOf(Uri.fromFile(inputFile))))
         advanceUntilIdle()
 
-        assertTrue(viewModel.showAutoUnlockPasswordPrompt.value)
         assertTrue(viewModel.uiState.value.showAutoUnlockPasswordPrompt)
         assertEquals(inputFile.name, viewModel.uiState.value.autoUnlockFileName)
     }
@@ -378,9 +372,8 @@ class MainViewModelTest {
         viewModel.onAction(MainUiAction.DecryptAndPreview(uri, "secret"))
         advanceUntilIdle()
 
-        assertNotNull(viewModel.previewPdfUri.value)
         assertNotNull(viewModel.uiState.value.previewPdfUri)
-        assertNotNull(viewModel.lastDecryptedUri.value)
+        assertNotNull(viewModel.uiState.value.lastDecryptedUri)
     }
 
     @Test
@@ -389,12 +382,10 @@ class MainViewModelTest {
 
         viewModel.onAction(MainUiAction.UpdatePassword("SensitivePass123"))
         advanceUntilIdle()
-        assertEquals("SensitivePass123", viewModel.password.value)
         assertEquals("SensitivePass123", viewModel.uiState.value.password)
 
         viewModel.onAction(MainUiAction.ClearPassword)
         advanceUntilIdle()
-        assertEquals("", viewModel.password.value)
         assertEquals("", viewModel.uiState.value.password)
     }
 
@@ -404,13 +395,11 @@ class MainViewModelTest {
 
         viewModel.onAction(MainUiAction.UpdatePassword("SensitivePass123"))
         advanceUntilIdle()
-        assertEquals("SensitivePass123", viewModel.password.value)
+        assertEquals("SensitivePass123", viewModel.uiState.value.password)
 
         viewModel.onAction(MainUiAction.ClearSelectedFiles)
         advanceUntilIdle()
-        assertEquals("", viewModel.password.value)
         assertEquals("", viewModel.uiState.value.password)
-        assertTrue(viewModel.selectedUris.value.isEmpty())
         assertTrue(viewModel.uiState.value.selectedUris.isEmpty())
     }
 

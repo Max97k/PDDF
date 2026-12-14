@@ -305,8 +305,13 @@
     <string name="setting_export_json_title">匯出為 JSON</string>
     <string name="setting_export_json_desc">匯出最近處理檔案的元資料報表</string>
     <string name="setting_granted_folders_title">已授權儲存目錄</string>
+    <string name="setting_granted_folders_count">目前授權數量：%1$d</string>
     <string name="setting_auto_lock_title">閒置自動上鎖時間</string>
     <string name="cd_select_auto_lock">選擇閒置自動上鎖時間</string>
+    <string name="auto_lock_1_min">1 分鐘</string>
+    <string name="auto_lock_5_min">5 分鐘</string>
+    <string name="auto_lock_15_min">15 分鐘</string>
+    <string name="auto_lock_never">永不</string>
 
     <!-- Stamp Page Numbers Dialog -->
     <string name="title_configure_page_numbers">設定頁碼格式</string>
@@ -324,4 +329,16 @@
     <string name="oss_licenses_dialog_title">開放原始碼授權</string>
     <string name="oss_licenses_empty">找不到隨附的第三方開源授權資料。</string>
     <string name="cd_release_notes">查看 GitHub 版本更新說明</string>
+
+    <!-- Viewer Reading Progress & TTS -->
+    <string name="msg_resume_from_page">要從第 %1$d 頁繼續閱讀嗎？</string>
+    <string name="action_resume">繼續</string>
+    <string name="cd_previous_page">上一頁</string>
+    <string name="cd_pause">暫停</string>
+    <string name="cd_play">播放</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_next_page">下一頁</string>
+    <string name="label_tts_speed">語速：%1$.1fx</string>
+    <string name="label_tts_page">頁數：%1$d / %2$s</string>
+    <string name="settings_section_export_metadata">匯出中繼資料</string>
 </resources>
