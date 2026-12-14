@@ -266,20 +266,36 @@ object FileUtils {
      * Shreds and removes any temporary decrypted PDF files remaining in the cache directory.
      * Prevents unencrypted sensitive documents from lingering on storage across app restarts.
      */
-    fun cleanUpDecryptedCache(context: Context) {
+    fun cleanUpDecryptedCache(context: Context, preserveIncomingSession: String? = null) {
         try {
             val cacheDir = context.cacheDir ?: return
-            cleanUpCacheDirectory(cacheDir)
+            cleanUpCacheDirectory(cacheDir, preserveIncomingSession)
         } catch (_: Exception) {}
     }
 
-    private fun cleanUpCacheDirectory(dir: File) {
+    /**
+     * Shreds and removes staged external PDFs under `cacheDir/incoming`, optionally keeping
+     * one active [preserveSessionId] directory.
+     */
+    fun cleanUpIncomingCache(context: Context, preserveSessionId: String? = null) {
+        try {
+            val cacheDir = context.cacheDir ?: return
+            val incomingRoot = File(cacheDir, "incoming")
+            if (incomingRoot.isDirectory) {
+                cleanUpIncomingDirectory(incomingRoot, preserveSessionId)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun cleanUpCacheDirectory(dir: File, preserveIncomingSession: String?) {
         val entries = dir.listFiles() ?: return
         for (entry in entries) {
             if (entry.isDirectory) {
                 if (entry.name.equals("decrypted", ignoreCase = true)) {
-                    cleanUpCacheDirectory(entry)
+                    cleanUpCacheDirectory(entry, preserveIncomingSession)
                     entry.delete()
+                } else if (entry.name.equals("incoming", ignoreCase = true)) {
+                    cleanUpIncomingDirectory(entry, preserveIncomingSession)
                 }
             } else if (
                 entry.isFile && (
@@ -293,6 +309,34 @@ object FileUtils {
             ) {
                 secureDelete(entry)
             }
+        }
+    }
+
+    private fun cleanUpIncomingDirectory(incomingRoot: File, preserveSessionId: String?) {
+        val entries = incomingRoot.listFiles() ?: return
+        for (entry in entries) {
+            if (preserveSessionId != null && entry.name == preserveSessionId) {
+                continue
+            }
+            if (entry.isDirectory) {
+                secureDeleteRecursively(entry)
+            } else if (entry.isFile) {
+                secureDelete(entry)
+            }
+        }
+        if (incomingRoot.listFiles()?.isEmpty() == true) {
+            incomingRoot.delete()
+        }
+    }
+
+    private fun secureDeleteRecursively(target: File) {
+        if (target.isDirectory) {
+            target.listFiles()?.forEach { child ->
+                secureDeleteRecursively(child)
+            }
+            target.delete()
+        } else if (target.isFile) {
+            secureDelete(target)
         }
     }
 }

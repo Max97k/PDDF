@@ -98,6 +98,29 @@ class FileUtilsTest {
     }
 
     @Test
+    fun testCleanUpDecryptedCache_preservesActiveIncomingSessionOnly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val decryptedDir = File(context.cacheDir, "decrypted").apply { mkdirs() }
+        val decryptedFile = File(decryptedDir, "temp.pdf").apply { writeText("temp") }
+        val keepSessionDir = File(context.cacheDir, "incoming/keep").apply { mkdirs() }
+        val keepFile = File(keepSessionDir, "doc.pdf").apply { writeText("keep") }
+        val staleSessionDir = File(context.cacheDir, "incoming/stale").apply { mkdirs() }
+        val staleFile = File(staleSessionDir, "old.pdf").apply { writeText("stale") }
+
+        FileUtils.cleanUpDecryptedCache(context, preserveIncomingSession = "keep")
+
+        assertFalse(decryptedFile.exists())
+        assertFalse(staleFile.exists())
+        assertFalse(staleSessionDir.exists())
+        assertTrue(keepFile.exists())
+
+        FileUtils.cleanUpDecryptedCache(context)
+
+        assertFalse(keepFile.exists())
+        assertFalse(keepSessionDir.exists())
+    }
+
+    @Test
     fun testGetSafDisplayName() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val treeUri = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADownload")

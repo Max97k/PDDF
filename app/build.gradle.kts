@@ -28,8 +28,8 @@ android {
     applicationId = "com.max97k.pddf"
     minSdk = 36
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 25
-    versionName = (project.findProperty("versionName") as? String) ?: "0.9.8"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 26
+    versionName = (project.findProperty("versionName") as? String) ?: "0.9.9"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

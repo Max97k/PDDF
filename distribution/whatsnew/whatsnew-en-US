@@ -1,1 +1,1 @@
-v0.9.7: Resolve unintended dual-pane screen split on Pixel 8 Pro and handheld devices in landscape orientation, maintaining a single-column layout on phones.
+v0.9.9: Fix 0-byte corrupted PDF when saving files opened from external apps with FLAG_ACTIVITY_NO_HISTORY by isolating external VIEW/SEND intents into a dedicated trampoline with private cache staging, and harden cache cleanup & in-place copy.

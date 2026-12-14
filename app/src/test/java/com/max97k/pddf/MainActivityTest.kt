@@ -132,4 +132,43 @@ class MainActivityTest {
         controller.newIntent(intent)
         org.junit.Assert.assertTrue(viewModel.requestOpenDocumentPicker.value)
     }
+
+    @Test
+    fun handleIntent_openStagedUris_selectsFilesInViewModel() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val stagedUri = Uri.parse("content://${context.packageName}.fileprovider/cached_pdfs/incoming/s1/sample.pdf")
+        val intent = android.content.Intent(MainActivity.ACTION_OPEN_STAGED_URIS).apply {
+            putParcelableArrayListExtra(MainActivity.EXTRA_STAGED_URIS, arrayListOf(stagedUri))
+            putExtra(MainActivity.EXTRA_INCOMING_SESSION_ID, "s1")
+        }
+        val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, intent).setup()
+        val activity = controller.get()
+        val viewModel: MainViewModel by activity.viewModels()
+        assertEquals(listOf(stagedUri), viewModel.selectedUris.value)
+    }
+
+    @Test
+    fun mainActivity_launchedWithNoHistory_relaunchCleanlyWithoutDeletingCache() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val incomingDir = java.io.File(context.cacheDir, "incoming/active-session").apply { mkdirs() }
+        val stagedFile = java.io.File(incomingDir, "keep.pdf").apply { writeText("keep") }
+        val externalUri = Uri.parse("content://external.bank/statement.pdf")
+        val intent = android.content.Intent(context, MainActivity::class.java).apply {
+            action = android.content.Intent.ACTION_VIEW
+            data = externalUri
+            flags = android.content.Intent.FLAG_ACTIVITY_NO_HISTORY or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        }
+
+        val controller = org.robolectric.Robolectric.buildActivity(MainActivity::class.java, intent).create().destroy()
+        val activity = controller.get()
+
+        org.junit.Assert.assertTrue(activity.isFinishing)
+        val startedIntent = org.robolectric.Shadows.shadowOf(activity).nextStartedActivity
+        org.junit.Assert.assertNotNull(startedIntent)
+        assertEquals(MainActivity::class.java.name, startedIntent.component?.className)
+        assertEquals(0, startedIntent.flags and android.content.Intent.FLAG_ACTIVITY_NO_HISTORY)
+        org.junit.Assert.assertTrue(stagedFile.exists())
+
+        com.max97k.pddf.util.FileUtils.cleanUpIncomingCache(context, preserveSessionId = null)
+    }
 }

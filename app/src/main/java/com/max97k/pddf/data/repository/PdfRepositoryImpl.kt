@@ -732,6 +732,9 @@ open class PdfRepositoryImpl @Inject constructor(
         destUri: String
     ): Boolean = withContext(ioDispatcher) {
         try {
+            if (sourceUri == destUri) {
+                return@withContext openSafeInputStream(sourceUri)?.use { true } ?: false
+            }
             val src = openSafeInputStream(sourceUri) ?: return@withContext false
             val dst = openSafeOutputStream(destUri) ?: run {
                 src.close()

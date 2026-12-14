@@ -49,6 +49,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+    private var isRedirectingNoHistory = false
 
     private val pickPdfLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
@@ -69,7 +70,18 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        FileUtils.cleanUpDecryptedCache(this)
+        if (intent != null && (intent.flags and Intent.FLAG_ACTIVITY_NO_HISTORY) != 0) {
+            isRedirectingNoHistory = true
+            startActivity(ExternalIntentActivity.buildSafeMainRelaunchIntent(this, intent))
+            finish()
+            return
+        }
+        if (savedInstanceState == null) {
+            FileUtils.cleanUpDecryptedCache(
+                context = this,
+                preserveIncomingSession = intent?.getStringExtra(EXTRA_INCOMING_SESSION_ID)
+            )
+        }
 
         // Apply FLAG_SECURE synchronously before setContent{} so that the very first
         // frame and the Recent-Tasks thumbnail (captured during onPause) are already
@@ -157,7 +169,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        FileUtils.cleanUpDecryptedCache(this)
+        if (!isRedirectingNoHistory && isFinishing && !isChangingConfigurations) {
+            FileUtils.cleanUpDecryptedCache(this)
+        }
     }
 
     override fun onUserInteraction() {
@@ -179,6 +193,9 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra(EXTRA_INCOMING_SESSION_ID)?.let { sessionId ->
+            FileUtils.cleanUpIncomingCache(this, preserveSessionId = sessionId)
+        }
         handleIntent(intent)
     }
 
@@ -220,10 +237,18 @@ class MainActivity : FragmentActivity() {
         if (intent == null) return
         val action = intent.action
 
-        if (action == "com.max97k.pddf.ACTION_SHOW_SAVED_PASSWORDS") {
+        if (action == ACTION_OPEN_STAGED_URIS) {
+            val stagedUris = intent
+                .getParcelableArrayListExtra(EXTRA_STAGED_URIS, Uri::class.java)
+                .orEmpty()
+            if (stagedUris.isNotEmpty()) {
+                viewModel.onAction(MainUiAction.SelectFiles(stagedUris))
+            }
+            return
+        } else if (action == ACTION_SHOW_SAVED_PASSWORDS) {
             viewModel.onAction(MainUiAction.SetPasswordListDialogVisible(true))
             return
-        } else if (action == "com.max97k.pddf.ACTION_SELECT_PDF" || action == "com.max97k.pddf.ACTION_BATCH_PROCESS") {
+        } else if (action == ACTION_SELECT_PDF || action == ACTION_BATCH_PROCESS) {
             viewModel.onAction(MainUiAction.RequestFilePicker)
             pickPdfLauncher.launch(arrayOf("application/pdf"))
             return
@@ -270,6 +295,15 @@ class MainActivity : FragmentActivity() {
         if (uris.isNotEmpty()) {
             viewModel.onAction(MainUiAction.SelectFiles(uris))
         }
+    }
+
+    companion object {
+        const val ACTION_OPEN_STAGED_URIS = "com.max97k.pddf.ACTION_OPEN_STAGED_URIS"
+        const val EXTRA_STAGED_URIS = "com.max97k.pddf.EXTRA_STAGED_URIS"
+        const val EXTRA_INCOMING_SESSION_ID = "com.max97k.pddf.EXTRA_INCOMING_SESSION_ID"
+        const val ACTION_SELECT_PDF = "com.max97k.pddf.ACTION_SELECT_PDF"
+        const val ACTION_SHOW_SAVED_PASSWORDS = "com.max97k.pddf.ACTION_SHOW_SAVED_PASSWORDS"
+        const val ACTION_BATCH_PROCESS = "com.max97k.pddf.ACTION_BATCH_PROCESS"
     }
 }
 
