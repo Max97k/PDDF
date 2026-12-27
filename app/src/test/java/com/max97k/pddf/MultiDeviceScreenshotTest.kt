@@ -3,10 +3,10 @@
 package com.max97k.pddf
 
 import android.app.Application
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
+import androidx.window.core.layout.WindowSizeClass
 import com.max97k.pddf.data.ThemeMode
 import com.max97k.pddf.feature.decrypt.PDFDecryptorScreen
 import com.max97k.pddf.ui.theme.MyApplicationTheme
@@ -36,7 +36,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Compact
+                    windowSizeClass = WindowSizeClass(360, 800)
                 )
             }
         }
@@ -53,7 +53,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Compact
+                    windowSizeClass = WindowSizeClass(360, 800)
                 )
             }
         }
@@ -70,7 +70,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Compact
+                    windowSizeClass = WindowSizeClass(360, 800)
                 )
             }
         }
@@ -87,7 +87,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Medium
+                    windowSizeClass = WindowSizeClass(674, 841)
                 )
             }
         }
@@ -104,7 +104,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.LIGHT) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Expanded
+                    windowSizeClass = WindowSizeClass(1280, 800)
                 )
             }
         }
@@ -121,7 +121,7 @@ class MultiDeviceScreenshotTest {
             MyApplicationTheme(themeMode = ThemeMode.DARK) {
                 PDFDecryptorScreen(
                     viewModel = viewModel,
-                    windowWidthSizeClass = WindowWidthSizeClass.Expanded
+                    windowSizeClass = WindowSizeClass(1008, 450)
                 )
             }
         }

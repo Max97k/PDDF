@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.feature.decrypt
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
@@ -14,18 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,8 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -57,13 +54,15 @@ fun AutoUnlockPasswordDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var inputPass by remember { mutableStateOf("") }
+    val inputPassState = rememberTextFieldState()
+    val inputPass = inputPassState.text.toString()
     var passVisible by remember { mutableStateOf(false) }
     var rememberPass by remember { mutableStateOf(true) }
 
     val unlockAction = {
-        if (inputPass.isNotBlank()) {
-            onUnlock(inputPass, rememberPass)
+        val current = inputPassState.text.toString()
+        if (current.isNotBlank()) {
+            onUnlock(current, rememberPass)
         }
     }
 
@@ -97,24 +96,22 @@ fun AutoUnlockPasswordDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = inputPass,
-                    onValueChange = { inputPass = it },
+                OutlinedSecureTextField(
+                    state = inputPassState,
                     label = { Text(stringResource(R.string.label_password)) },
-                    singleLine = true,
                     shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                     isError = errorMessage != null,
                     supportingText = if (errorMessage != null) {
                         { Text(errorMessage, color = MaterialTheme.colorScheme.error) }
                     } else null,
-                    visualTransformation = if (passVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    textObfuscationMode = if (passVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
                     ),
-                    keyboardActions = KeyboardActions(onDone = { unlockAction() }),
+                    onKeyboardAction = { unlockAction() },
                     trailingIcon = {
-                        val img = if (passVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
+                        val img = if (passVisible) painterResource(R.drawable.ic_m3_visibility) else painterResource(R.drawable.ic_m3_visibility_off)
                         val desc = if (passVisible) {
                             stringResource(R.string.hide_password)
                         } else {

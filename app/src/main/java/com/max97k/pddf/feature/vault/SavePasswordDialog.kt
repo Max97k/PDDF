@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,7 +34,7 @@ fun SavePasswordDialog(
     onSave: (name: String, pass: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var passwordName by remember { mutableStateOf("") }
+    val passwordNameState = rememberTextFieldState()
     val haptic = LocalHapticFeedback.current
     AlertDialog(
         modifier = modifier
@@ -49,10 +51,9 @@ fun SavePasswordDialog(
         text = {
             Column {
                 OutlinedTextField(
-                    value = passwordName,
-                    onValueChange = { passwordName = it },
+                    state = passwordNameState,
                     label = { Text(stringResource(R.string.label_password_name_hint)) },
-                    singleLine = true
+                    lineLimits = TextFieldLineLimits.SingleLine
                 )
                 PasswordStrengthIndicator(password = currentPassword)
             }
@@ -60,6 +61,7 @@ fun SavePasswordDialog(
         confirmButton = {
             TextButton(onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                val passwordName = passwordNameState.text.toString()
                 if (passwordName.isNotBlank()) {
                     onSave(passwordName, currentPassword)
                 }

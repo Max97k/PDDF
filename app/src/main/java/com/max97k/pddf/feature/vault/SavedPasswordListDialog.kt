@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.feature.vault
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +18,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,8 +54,6 @@ import com.max97k.pddf.data.DensityMode
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.filled.UploadFile
-import androidx.compose.material.icons.filled.Download
 
 @Composable
 fun SavedPasswordListDialog(
@@ -68,7 +66,8 @@ fun SavedPasswordListDialog(
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    val searchQueryState = rememberTextFieldState()
+    val searchQuery = searchQueryState.text.toString()
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
 
@@ -121,10 +120,10 @@ fun SavedPasswordListDialog(
                 )
                 Row {
                     IconButton(onClick = onExportClick) {
-                        Icon(Icons.Default.UploadFile, contentDescription = stringResource(R.string.content_desc_export_vault))
+                        Icon(painterResource(R.drawable.ic_m3_upload_file), contentDescription = stringResource(R.string.content_desc_export_vault))
                     }
                     IconButton(onClick = onImportClick) {
-                        Icon(Icons.Default.Download, contentDescription = stringResource(R.string.content_desc_import_vault))
+                        Icon(painterResource(R.drawable.ic_m3_download), contentDescription = stringResource(R.string.content_desc_import_vault))
                     }
                 }
             }
@@ -135,19 +134,18 @@ fun SavedPasswordListDialog(
             } else {
                 Column {
                     OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
+                        state = searchQueryState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 12.dp),
                         label = { Text(stringResource(R.string.label_search)) },
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
+                                IconButton(onClick = { searchQueryState.clearText() }) {
                                     Icon(
-                                        Icons.Default.Close,
+                                        painterResource(R.drawable.ic_m3_close),
                                         contentDescription = stringResource(R.string.content_desc_clear_search)
                                     )
                                 }
@@ -217,7 +215,7 @@ fun SavedPasswordListDialog(
                                             Toast.makeText(context, copyMsg, Toast.LENGTH_SHORT).show()
                                         }) {
                                             Icon(
-                                                Icons.Default.ContentCopy,
+                                                painterResource(R.drawable.ic_m3_content_copy),
                                                 contentDescription = stringResource(R.string.content_desc_copy_password)
                                             )
                                         }
@@ -226,7 +224,7 @@ fun SavedPasswordListDialog(
                                             onDeletePassword(savedPass)
                                         }) {
                                             Icon(
-                                                Icons.Default.Delete,
+                                                painterResource(R.drawable.ic_m3_delete),
                                                 contentDescription = stringResource(R.string.content_desc_delete_named, savedPass.name),
                                                 modifier = Modifier.size(iconSize)
                                             )

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -27,10 +29,10 @@ fun StampConfigDialog(
     onDismiss: () -> Unit,
     onConfirm: (StampConfig) -> Unit
 ) {
-    var format by remember { mutableStateOf("Page %d of %d") }
-    var position by remember { mutableStateOf("bottom-center") }
-    var fontSizeStr by remember { mutableStateOf("12.0") }
-    var marginStr by remember { mutableStateOf("20.0") }
+    val formatState = rememberTextFieldState(initialText = "Page %d of %d")
+    val positionState = rememberTextFieldState(initialText = "bottom-center")
+    val fontSizeState = rememberTextFieldState(initialText = "12.0")
+    val marginState = rememberTextFieldState(initialText = "20.0")
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -38,30 +40,30 @@ fun StampConfigDialog(
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
-                    value = format,
-                    onValueChange = { format = it },
+                    state = formatState,
                     label = { Text(stringResource(R.string.label_format_page_numbers)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = position,
-                    onValueChange = { position = it },
+                    state = positionState,
                     label = { Text(stringResource(R.string.label_position_page_numbers)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = fontSizeStr,
-                    onValueChange = { fontSizeStr = it },
+                    state = fontSizeState,
                     label = { Text(stringResource(R.string.label_font_size)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = marginStr,
-                    onValueChange = { marginStr = it },
+                    state = marginState,
                     label = { Text(stringResource(R.string.label_margin)) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -69,10 +71,10 @@ fun StampConfigDialog(
         confirmButton = {
             Button(onClick = {
                 val config = StampConfig(
-                    format = format,
-                    position = position,
-                    fontSize = fontSizeStr.toFloatOrNull() ?: 12f,
-                    margin = marginStr.toFloatOrNull() ?: 20f
+                    format = formatState.text.toString(),
+                    position = positionState.text.toString(),
+                    fontSize = fontSizeState.text.toString().toFloatOrNull() ?: 12f,
+                    margin = marginState.text.toString().toFloatOrNull() ?: 20f
                 )
                 onConfirm(config)
             }) {

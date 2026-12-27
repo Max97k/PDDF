@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui.components
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -55,7 +54,7 @@ fun EmptyStateCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
+                        painter = painterResource(R.drawable.ic_m3_picture_as_pdf),
                         contentDescription = null,
                         modifier = Modifier.size(44.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer

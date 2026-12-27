@@ -1,1 +1,1 @@
-v0.9.10 版本更新：正式版下载体积大幅缩减 54%（降至 4.3 MB）、优化解密与缓存安全清除性能、修补 Zip Bomb 防护与密码库等边界问题，并优化关于窗口、设置页与状态横幅排版配色。
+v0.9.11 版本更新：对齐 Android 17.2 与 Compose 1.13 最新官方规范 — 升级 Gradle/AGP/Kotlin/KSP/Hilt/Biometric 1.4、全面迁移至 OutlinedSecureTextField 与 TextFieldState、新增 TTS 音频焦点管理与 MemoryLimiter 诊断，并移除反射与过时图标库依赖。

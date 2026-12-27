@@ -4,6 +4,7 @@ package com.max97k.pddf.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -112,7 +111,7 @@ fun SafPermissionsDialog(
                                 FileUtils.releasePersistableUriPermissionSafely(context, uri)
                                 refreshPermissions()
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_revoke), tint = MaterialTheme.colorScheme.error)
+                                Icon(painterResource(R.drawable.ic_m3_delete), contentDescription = stringResource(R.string.cd_revoke), tint = MaterialTheme.colorScheme.error)
                             }
                         }
                         HorizontalDivider()

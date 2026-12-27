@@ -3,6 +3,7 @@
 package com.max97k.pddf.ui.components
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
@@ -45,7 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -62,7 +56,7 @@ import kotlin.math.roundToInt
 @Composable
 private fun QuickActionChip(
     label: String,
-    icon: ImageVector,
+    icon: Painter,
     onClick: () -> Unit,
     emphasized: Boolean = false
 ) {
@@ -70,7 +64,7 @@ private fun QuickActionChip(
         onClick = onClick,
         label = { Text(text = label, style = MaterialTheme.typography.labelMedium) },
         leadingIcon = {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
+            Icon(painter = icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize))
         },
         colors = if (emphasized) {
             AssistChipDefaults.assistChipColors(
@@ -145,7 +139,7 @@ fun DocumentDetailsCard(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Default.Info,
+                                painter = painterResource(R.drawable.ic_m3_info),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -165,7 +159,7 @@ fun DocumentDetailsCard(
                     expanded = !expanded
                 }) {
                     Icon(
-                        imageVector = if (expanded) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        painter = if (expanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
                         contentDescription = stringResource(
                             if (expanded) R.string.content_desc_collapse else R.string.content_desc_expand
                         )
@@ -181,13 +175,13 @@ fun DocumentDetailsCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (onPreview != null) {
-                        QuickActionChip(stringResource(R.string.btn_preview_pdf), Icons.Default.Visibility, onPreview, emphasized = true)
+                        QuickActionChip(stringResource(R.string.btn_preview_pdf), painterResource(R.drawable.ic_m3_visibility), onPreview, emphasized = true)
                     }
                     if (onReversePages != null) {
-                        QuickActionChip(stringResource(R.string.btn_reverse_pages), Icons.Default.SwapVert, onReversePages)
+                        QuickActionChip(stringResource(R.string.btn_reverse_pages), painterResource(R.drawable.ic_m3_swap_vert), onReversePages)
                     }
                     if (onStamp != null) {
-                        QuickActionChip(stringResource(R.string.btn_stamp_pages), Icons.Default.FormatListNumbered, onStamp)
+                        QuickActionChip(stringResource(R.string.btn_stamp_pages), painterResource(R.drawable.ic_m3_format_list_numbered), onStamp)
                     }
                 }
             }
@@ -274,7 +268,7 @@ fun DocumentDetailsCard(
                                 TextButton(onClick = onSaveAllAttachments) { Text(stringResource(R.string.btn_save_all)) }
                             }
                             Icon(
-                                imageVector = if (attachmentsExpanded) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                painter = if (attachmentsExpanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
                                 contentDescription = stringResource(
                                     if (attachmentsExpanded) R.string.content_desc_collapse else R.string.content_desc_expand
                                 )
@@ -300,7 +294,7 @@ fun DocumentDetailsCard(
                                 }
                                 if (onSaveAttachment != null) {
                                     IconButton(onClick = { onSaveAttachment(attachment.name) }) {
-                                        Icon(Icons.Default.Download, contentDescription = "Save ${attachment.name}")
+                                        Icon(painterResource(R.drawable.ic_m3_download), contentDescription = "Save ${attachment.name}")
                                     }
                                 }
                             }
@@ -326,7 +320,7 @@ fun DocumentDetailsCard(
                             ) {
                                 Text(stringResource(R.string.title_font_diagnostics), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                 Icon(
-                                    imageVector = if (fontsExpanded) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    painter = if (fontsExpanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
                                     contentDescription = stringResource(
                                         if (fontsExpanded) R.string.content_desc_collapse else R.string.content_desc_expand
                                     )

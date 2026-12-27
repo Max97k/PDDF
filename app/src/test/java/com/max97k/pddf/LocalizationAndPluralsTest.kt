@@ -200,13 +200,14 @@ class LocalizationAndPluralsTest {
 
     @Test
     fun localesConfig_containsAllSupportedLocales() {
-        val localesConfigFile = File(resDir, "xml/locales_config.xml")
-        assertTrue("locales_config.xml must exist", localesConfigFile.exists())
-        val locales = parseLocalesConfig(localesConfigFile)
+        val buildGradleFile = File(resDir.parentFile.parentFile.parentFile, "build.gradle.kts")
+        assertTrue("app/build.gradle.kts must exist", buildGradleFile.exists())
+        val content = buildGradleFile.readText()
+        assertTrue("generateLocaleConfig = true must be enabled", content.contains("generateLocaleConfig = true"))
 
-        val requiredLocales = listOf("en", "zh-TW", "zh-CN", "ja", "ko", "es", "pt-BR", "de", "fr", "id")
-        for (req in requiredLocales) {
-            assertTrue("locales_config.xml must declare locale '$req'", locales.contains(req))
+        val requiredLocaleFilters = listOf("en", "zh-rTW", "zh-rCN", "ja", "ko", "es", "pt-rBR", "de", "fr", "in")
+        for (req in requiredLocaleFilters) {
+            assertTrue("localeFilters must declare locale '$req'", content.contains("\"$req\""))
         }
     }
 

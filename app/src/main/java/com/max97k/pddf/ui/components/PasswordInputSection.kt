@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui.components
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -11,21 +12,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,10 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.max97k.pddf.R
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 fun PasswordInputSection(
@@ -49,17 +50,34 @@ fun PasswordInputSection(
     modifier: Modifier = Modifier
 ) {
     val view = androidx.compose.ui.platform.LocalView.current
+    val passwordState = rememberTextFieldState(initialText = password)
+    val currentPassword by rememberUpdatedState(password)
+    val currentOnPasswordChange by rememberUpdatedState(onPasswordChange)
+
+    LaunchedEffect(password) {
+        if (passwordState.text.toString() != password) {
+            passwordState.setTextAndPlaceCursorAtEnd(password)
+        }
+    }
+    LaunchedEffect(passwordState) {
+        snapshotFlow { passwordState.text.toString() }
+            .distinctUntilChanged()
+            .collect { typed ->
+                if (typed != currentPassword) {
+                    currentOnPasswordChange(typed)
+                }
+            }
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .imePadding(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPasswordChange,
+        OutlinedSecureTextField(
+            state = passwordState,
             label = { Text(stringResource(R.string.label_password)) },
-            singleLine = true,
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -68,7 +86,7 @@ fun PasswordInputSection(
             ),
             leadingIcon = {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(R.drawable.ic_m3_lock),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -78,9 +96,13 @@ fun PasswordInputSection(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done
             ),
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            textObfuscationMode = if (passwordVisible) {
+                TextObfuscationMode.Visible
+            } else {
+                TextObfuscationMode.Hidden
+            },
             trailingIcon = {
-                val image = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff
+                val image = if (passwordVisible) painterResource(R.drawable.ic_m3_visibility) else painterResource(R.drawable.ic_m3_visibility_off)
                 val description = if (passwordVisible) {
                     stringResource(R.string.hide_password)
                 } else {
@@ -98,7 +120,7 @@ fun PasswordInputSection(
                         }
                 ) {
                     Icon(
-                        imageVector = image,
+                        painter = image,
                         contentDescription = description
                     )
                 }
@@ -117,7 +139,7 @@ fun PasswordInputSection(
             )
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.List,
+                painterResource(R.drawable.ic_m3_list),
                 contentDescription = stringResource(R.string.content_desc_saved_passwords)
             )
         }
@@ -135,7 +157,7 @@ fun PasswordInputSection(
             )
         ) {
             Icon(
-                Icons.Default.Save,
+                painterResource(R.drawable.ic_m3_save),
                 contentDescription = stringResource(R.string.content_desc_save_password)
             )
         }

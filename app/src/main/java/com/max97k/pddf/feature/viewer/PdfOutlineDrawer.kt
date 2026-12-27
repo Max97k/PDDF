@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.feature.viewer
 
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.max97k.pddf.R
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.text.font.FontWeight
 
@@ -62,7 +59,7 @@ fun PdfOutlineDrawer(
             if (onClose != null) {
                 IconButton(onClick = onClose) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        painter = painterResource(R.drawable.ic_m3_close),
                         contentDescription = stringResource(R.string.cd_close_table_of_contents)
                     )
                 }
@@ -130,7 +127,7 @@ fun OutlineItemNode(
                     modifier = Modifier.size(24.dp)
                 ) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight,
+                        painter = if (isExpanded) painterResource(R.drawable.ic_m3_expand_more) else painterResource(R.drawable.ic_m3_chevron_right),
                         contentDescription = if (isExpanded) "Collapse" else "Expand"
                     )
                 }

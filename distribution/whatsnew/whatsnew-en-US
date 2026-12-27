@@ -1,1 +1,1 @@
-v0.9.10: Cut release download size by 54% (4.3 MB), optimize decryption & secure cache deletion, harden PDF/Zip-Bomb/vault edge-case safety, and polish About/Settings/status UI.
+v0.9.11: Android 17.2 & Compose 1.13 modernization — upgraded Gradle/AGP/Kotlin/KSP/Hilt/Biometric 1.4, migrated inputs to OutlinedSecureTextField & TextFieldState, added TTS audio focus & MemoryLimiter diagnostics, removed reflection & icon library bloat.

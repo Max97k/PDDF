@@ -5,6 +5,8 @@ package com.max97k.pddf.feature.viewer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +31,8 @@ fun PdfExtractPagesDialog(
     onSaveAs: (String) -> Unit,
     onShare: (String) -> Unit
 ) {
-    var pageRange by rememberSaveable { mutableStateOf("") }
+    val pageRangeState = rememberTextFieldState()
+    val pageRange = pageRangeState.text.toString()
 
     val parsedPages = PageRangeParser.parse(pageRange, totalPages)
     val isValid = parsedPages.isNotEmpty()
@@ -40,11 +43,10 @@ fun PdfExtractPagesDialog(
         text = {
             Column {
                 OutlinedTextField(
-                    value = pageRange,
-                    onValueChange = { pageRange = it },
+                    state = pageRangeState,
                     label = { Text(stringResource(R.string.hint_page_range)) },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    lineLimits = TextFieldLineLimits.SingleLine
                 )
 
                 val previewText = if (pageRange.isBlank()) {

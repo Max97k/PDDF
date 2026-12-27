@@ -2,9 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.util
 
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class CrashDiagnosticsManagerTest {
 
     @Test
@@ -53,5 +59,11 @@ class CrashDiagnosticsManagerTest {
 
         val result = CrashDiagnosticsManager.sanitize(input)
         assertEquals(input, result)
+    }
+
+    @Test
+    fun `getMemoryLimiterExitSummary returns null when no limiter exits exist`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertNull(CrashDiagnosticsManager.getMemoryLimiterExitSummary(context))
     }
 }

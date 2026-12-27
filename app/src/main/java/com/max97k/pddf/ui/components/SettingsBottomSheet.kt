@@ -3,6 +3,7 @@
 package com.max97k.pddf.ui.components
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -241,7 +240,7 @@ fun SettingsBottomSheet(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_section_language)) },
                 supportingContent = { Text(currentLanguageLabel) },
-                trailingContent = { Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.settings_section_language)) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_m3_arrow_drop_down), contentDescription = stringResource(R.string.settings_section_language)) },
                 colors = transparentListColors,
                 modifier = Modifier.fillMaxWidth().clickable { expandedLanguage = !expandedLanguage }
             )
@@ -314,7 +313,7 @@ fun SettingsBottomSheet(
             ListItem(
                 headlineContent = { Text(stringResource(R.string.setting_auto_lock_title)) },
                 supportingContent = { Text(currentAutoLockLabel) },
-                trailingContent = { Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.cd_select_auto_lock)) },
+                trailingContent = { Icon(painterResource(R.drawable.ic_m3_arrow_drop_down), contentDescription = stringResource(R.string.cd_select_auto_lock)) },
                 colors = transparentListColors,
                 modifier = Modifier.fillMaxWidth().clickable { expandedAutoLock = !expandedAutoLock }
             )

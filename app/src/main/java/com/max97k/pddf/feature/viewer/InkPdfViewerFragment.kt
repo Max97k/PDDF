@@ -11,8 +11,6 @@ import androidx.pdf.ExperimentalPdfApi
 import androidx.pdf.PdfDocument
 import androidx.pdf.view.PdfView
 import androidx.pdf.viewer.fragment.PdfViewerFragment
-import java.lang.reflect.Field
-import java.lang.reflect.Method
 
 /**
  * A thin subclass of [PdfViewerFragment] that bridges the immersive-mode callback
@@ -27,22 +25,6 @@ class InkPdfViewerFragment : PdfViewerFragment() {
 
     companion object {
         private const val TAG = "InkPdfViewerFragment"
-
-        private val pdfViewField: Field? by lazy {
-            runCatching {
-                PdfViewerFragment::class.java.getDeclaredField("pdfView").apply {
-                    isAccessible = true
-                }
-            }.getOrNull()
-        }
-
-        private val pdfDocumentField: Field? by lazy {
-            runCatching {
-                PdfViewerFragment::class.java.getDeclaredField("pdfDocument").apply {
-                    isAccessible = true
-                }
-            }.getOrNull()
-        }
     }
 
     /** Invoked on the main thread whenever the fragment requests an immersive-mode change. */
@@ -69,8 +51,8 @@ class InkPdfViewerFragment : PdfViewerFragment() {
     private var pagePollRunnable: Runnable? = null
     private var lastReportedPage: Int = -1
     private var lastReportedTotalPages: Int = -1
-    private var cachedGetFirstVisiblePageMethod: Method? = null
-    private var cachedScrollToPageMethod: Method? = null
+    private var pdfViewRef: PdfView? = null
+    private var pdfDocumentRef: PdfDocument? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -85,6 +67,7 @@ class InkPdfViewerFragment : PdfViewerFragment() {
     @OptIn(ExperimentalPdfApi::class)
     override fun onPdfViewCreated(pdfView: PdfView) {
         super.onPdfViewCreated(pdfView)
+        pdfViewRef = pdfView
         // Disable androidx.pdf's scrollY-based auto-immersive listener: on short or single-page
         // landscape PDFs, horizontal panning or container relayout fires onScrollChange with
         // scrollY == 0 and forces immersiveMode = false, immediately popping bars back open.
@@ -93,6 +76,8 @@ class InkPdfViewerFragment : PdfViewerFragment() {
 
     override fun onDestroyView() {
         stopPagePolling()
+        pdfViewRef = null
+        pdfDocumentRef = null
         super.onDestroyView()
     }
 
@@ -103,6 +88,7 @@ class InkPdfViewerFragment : PdfViewerFragment() {
 
     override fun onLoadDocumentSuccess(document: PdfDocument) {
         super.onLoadDocumentSuccess(document)
+        pdfDocumentRef = document
         handleDocumentLoadedSuccess()
     }
 
@@ -120,46 +106,28 @@ class InkPdfViewerFragment : PdfViewerFragment() {
         isDocumentLoaded = true
         stopPagePolling()
 
-        try {
-            val pdfView = pdfViewField?.get(this)
-            if (pdfView != null) {
-                val firstPageMethod = cachedGetFirstVisiblePageMethod ?: pdfView.javaClass
-                    .getMethod("getFirstVisiblePage")
-                    .also { cachedGetFirstVisiblePageMethod = it }
+        val pdfView = pdfViewRef
+        if (pdfView != null) {
+            val runnable = object : Runnable {
+                override fun run() {
+                    if (isAdded && !isDetached && isDocumentLoaded) {
+                        val page = pdfViewRef?.firstVisiblePage ?: 0
+                        val totalPages = pdfDocumentRef?.pageCount ?: 0
 
-                val runnable = object : Runnable {
-                    override fun run() {
-                        if (isAdded && !isDetached && isDocumentLoaded) {
-                            try {
-                                val page = firstPageMethod.invoke(pdfView) as? Int ?: 0
-                                val pdfDoc = pdfDocumentField?.get(this@InkPdfViewerFragment) as? PdfDocument
-                                val totalPages = pdfDoc?.pageCount ?: 0
-
-                                if (page != lastReportedPage || totalPages != lastReportedTotalPages) {
-                                    lastReportedPage = page
-                                    lastReportedTotalPages = totalPages
-                                    onPageChanged?.invoke(page, totalPages)
-                                }
-                                pagePollHandler.postDelayed(this, 1000)
-                            } catch (_: Exception) {
-                                // Ignore transient reflection invocation failures
-                            }
+                        if (page != lastReportedPage || totalPages != lastReportedTotalPages) {
+                            lastReportedPage = page
+                            lastReportedTotalPages = totalPages
+                            onPageChanged?.invoke(page, totalPages)
                         }
+                        pagePollHandler.postDelayed(this, 1000)
                     }
                 }
-                pagePollRunnable = runnable
-                pagePollHandler.postDelayed(runnable, 500)
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to setup page polling", e)
+            pagePollRunnable = runnable
+            pagePollHandler.postDelayed(runnable, 500)
         }
 
-        try {
-            val pdfDoc = pdfDocumentField?.get(this) as? PdfDocument
-            onDocumentLoaded?.invoke(pdfDoc?.pageCount ?: 0)
-        } catch (e: Exception) {
-            onDocumentLoaded?.invoke(0)
-        }
+        onDocumentLoaded?.invoke(pdfDocumentRef?.pageCount ?: 0)
 
         if (pendingSearchActive) {
             try {
@@ -176,6 +144,7 @@ class InkPdfViewerFragment : PdfViewerFragment() {
         super.onLoadDocumentError(error)
         Log.e(TAG, "Failed to load PDF document", error)
         isDocumentLoaded = false
+        pdfDocumentRef = null
         stopPagePolling()
     }
 
@@ -198,39 +167,16 @@ class InkPdfViewerFragment : PdfViewerFragment() {
         }
     }
 
-    /** Jumps to a specific page using reflection on the internal pdfView. */
+    /** Jumps to a specific page via the public [PdfView.scrollToPage] API. */
     fun gotoPage(pageIndex: Int) {
         if (!isDocumentLoaded || !isAdded || isDetached) return
-        try {
-            val pdfView = pdfViewField?.get(this)
-            if (pdfView != null) {
-                val scrollMethod = cachedScrollToPageMethod ?: pdfView.javaClass
-                    .getMethod("scrollToPage", Int::class.javaPrimitiveType)
-                    .also { cachedScrollToPageMethod = it }
-                scrollMethod.invoke(pdfView, pageIndex)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to navigate to page $pageIndex", e)
-        }
+        pdfViewRef?.scrollToPage(pageIndex)
     }
 
-    /** Gets the currently visible page using reflection on the internal pdfView. */
+    /** Gets the currently visible page via the public [PdfView.firstVisiblePage] API. */
     fun getCurrentPage(): Int {
         if (!isDocumentLoaded || !isAdded || isDetached) return 0
-        return try {
-            val pdfView = pdfViewField?.get(this)
-            if (pdfView != null) {
-                val firstPageMethod = cachedGetFirstVisiblePageMethod ?: pdfView.javaClass
-                    .getMethod("getFirstVisiblePage")
-                    .also { cachedGetFirstVisiblePageMethod = it }
-                firstPageMethod.invoke(pdfView) as? Int ?: 0
-            } else {
-                0
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to get current page", e)
-            0
-        }
+        return pdfViewRef?.firstVisiblePage ?: 0
     }
 
     fun getFirstVisiblePage(): Int? = getCurrentPage()

@@ -10,25 +10,28 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
 import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.biometric.AuthenticationRequest
 import androidx.biometric.BiometricPrompt
+import androidx.biometric.compose.rememberAuthenticationLauncher
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,14 +39,15 @@ import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.lifecycleScope
 import com.max97k.pddf.data.SecurityPreferences
 import com.max97k.pddf.feature.decrypt.PDFDecryptorScreen
 import com.max97k.pddf.feature.vault.BiometricHelper
-import com.max97k.pddf.ui.navigation.PddfNavHost
 import com.max97k.pddf.ui.theme.MyApplicationTheme
 import com.max97k.pddf.util.FileUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -66,7 +70,6 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -95,44 +98,53 @@ class MainActivity : FragmentActivity() {
         }
 
         enableEdgeToEdge()
-        setupDynamicShortcuts()
+        lifecycleScope.launch(Dispatchers.IO) {
+            setupDynamicShortcuts()
+        }
         handleIntent(intent)
         viewModel.onAction(MainUiAction.SilentCheckForUpdates)
         setContent {
-            val windowSizeClass = calculateWindowSizeClass(this)
+            val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
             val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
             MyApplicationTheme(themeMode = themeMode) {
                 val snackbarHostState = remember { SnackbarHostState() }
-
-                // Handle TriggerBiometricAuth effect here in Activity scope so
-                // BiometricPrompt has access to the correct FragmentActivity context.
-                LaunchedEffect(Unit) {
-                    viewModel.uiEffect.collect { effect ->
-                        if (effect is UiEffect.TriggerBiometricAuth) {
-                            BiometricHelper.authenticate(
-                                activity = this@MainActivity,
-                                title = getString(R.string.biometric_prompt_title),
-                                subtitle = getString(R.string.biometric_prompt_subtitle),
-                                onSuccess = {
-                                    viewModel.onAction(MainUiAction.SetPasswordListDialogVisible(true))
-                                },
-                                onError = { errorCode, errString ->
-                                    if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
-                                        errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                                    ) {
-                                        android.widget.Toast.makeText(
-                                            this@MainActivity,
-                                            errString,
-                                            android.widget.Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            )
+                val authLauncher = rememberAuthenticationLauncher { result ->
+                    if (result.isSuccess()) {
+                        viewModel.onAction(MainUiAction.SetPasswordListDialogVisible(true))
+                    } else if (result.isError()) {
+                        result.error()?.let { err ->
+                            if (err.errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
+                                err.errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
+                            ) {
+                                android.widget.Toast.makeText(
+                                    this@MainActivity,
+                                    err.errString,
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     }
                 }
 
-                val navController = rememberNavController()
+                // Handle TriggerBiometricAuth effect here in Activity scope via biometric-compose 1.4.
+                LaunchedEffect(Unit) {
+                    viewModel.uiEffect.collect { effect ->
+                        if (effect is UiEffect.TriggerBiometricAuth) {
+                            if (!BiometricHelper.canAuthenticate(this@MainActivity)) {
+                                viewModel.onAction(MainUiAction.SetPasswordListDialogVisible(true))
+                            } else {
+                                val request = AuthenticationRequest.biometricRequest(
+                                    title = getString(R.string.biometric_prompt_title),
+                                    AuthenticationRequest.Biometric.Fallback.DeviceCredential
+                                ) {
+                                    setSubtitle(getString(R.string.biometric_prompt_subtitle))
+                                    setMinStrength(AuthenticationRequest.Biometric.Strength.Class3())
+                                }
+                                authLauncher.launch(request)
+                            }
+                        }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -143,17 +155,33 @@ class MainActivity : FragmentActivity() {
                             .fillMaxSize()
                             .padding(bottom = innerPadding.calculateBottomPadding())
                     ) {
-                        PddfNavHost(
-                            navController = navController,
+                        PDFDecryptorScreen(
                             viewModel = viewModel,
                             modifier = Modifier.fillMaxSize(),
                             snackbarHostState = snackbarHostState,
-                            windowWidthSizeClass = windowSizeClass.widthSizeClass
+                            windowSizeClass = windowSizeClass
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onProvideKeyboardShortcuts(
+        data: MutableList<KeyboardShortcutGroup>?,
+        menu: Menu?,
+        deviceId: Int
+    ) {
+        val group = KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            listOf(
+                KeyboardShortcutInfo(getString(R.string.btn_select_pdfs), KeyEvent.KEYCODE_O, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.btn_print), KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(getString(R.string.btn_close), KeyEvent.KEYCODE_ESCAPE, 0)
+            )
+        )
+        data?.add(group)
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
 
     override fun onPause() {
@@ -259,12 +287,7 @@ class MainActivity : FragmentActivity() {
         if (Intent.ACTION_VIEW == action) {
             intent.data?.let { uris.add(it) }
         } else if (Intent.ACTION_SEND == action) {
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(Intent.EXTRA_STREAM, Parcelable::class.java) as? Uri
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
-            }
+            val uri = intent.getParcelableExtra(Intent.EXTRA_STREAM, Parcelable::class.java) as? Uri
             if (uri != null) {
                 uris.add(uri)
             } else {
@@ -275,12 +298,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
         } else if (Intent.ACTION_SEND_MULTIPLE == action) {
-            val streamUris = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Parcelable::class.java)?.mapNotNull { it as? Uri }
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableArrayListExtra<Parcelable>(Intent.EXTRA_STREAM)?.mapNotNull { it as? Uri }
-            }
+            val streamUris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Parcelable::class.java)
+                ?.mapNotNull { it as? Uri }
             if (!streamUris.isNullOrEmpty()) {
                 uris.addAll(streamUris)
             } else {

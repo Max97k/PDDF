@@ -5,6 +5,7 @@ package com.max97k.pddf.ui.components
 import android.app.DownloadManager
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,12 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -75,7 +70,7 @@ fun PostDecryptActionSection(
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Visibility,
+                    painter = painterResource(R.drawable.ic_m3_visibility),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp)
                 )
@@ -100,7 +95,7 @@ fun PostDecryptActionSection(
                     .heightIn(min = 48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    painter = painterResource(R.drawable.ic_m3_lock),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -139,7 +134,7 @@ fun PostDecryptActionSection(
                         .heightIn(min = 48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
+                        painter = painterResource(R.drawable.ic_m3_share),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -169,7 +164,7 @@ fun PostDecryptActionSection(
                         .heightIn(min = 48.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        painter = painterResource(R.drawable.ic_m3_open_in_new),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -205,7 +200,7 @@ fun PostDecryptActionSection(
             }
         ) {
             Icon(
-                imageVector = Icons.Default.Folder,
+                painter = painterResource(R.drawable.ic_m3_folder),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )

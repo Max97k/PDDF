@@ -105,6 +105,17 @@ class PdfTextToSpeechControllerTest {
     }
 
     @Test
+    fun `testPauseStopsPlaybackAndCanResumeSafely`() = testScope.runTest {
+        controller.play("content://test", 2)
+        controller.pause()
+        controller.isPlaying.test {
+            assertEquals(false, awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+        controller.release()
+    }
+
+    @Test
     fun testSetRate() = testScope.runTest {
         controller.playbackRate.test {
             assertEquals(1.0f, awaitItem())

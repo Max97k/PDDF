@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
@@ -35,7 +37,7 @@ fun PdfPrintOptionsDialog(
 ) {
     var isGrayscale by remember { mutableStateOf(false) }
     var printAllPages by remember { mutableStateOf(true) }
-    var customPageRange by remember { mutableStateOf("") }
+    val customPageRangeState = rememberTextFieldState()
 
     AlertDialog(
         modifier = modifier,
@@ -72,10 +74,10 @@ fun PdfPrintOptionsDialog(
 
                 if (!printAllPages) {
                     OutlinedTextField(
-                        value = customPageRange,
-                        onValueChange = { customPageRange = it },
+                        state = customPageRangeState,
                         label = { Text(stringResource(R.string.placeholder_custom_range)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 32.dp, top = 8.dp)
@@ -86,7 +88,7 @@ fun PdfPrintOptionsDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(isGrayscale, if (printAllPages) null else customPageRange)
+                    onConfirm(isGrayscale, if (printAllPages) null else customPageRangeState.text.toString())
                 }
             ) {
                 Text(stringResource(R.string.btn_execute_print))

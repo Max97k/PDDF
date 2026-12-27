@@ -38,9 +38,8 @@ class MemoryOptimizationTest {
     @Test
     fun testOnTrimMemory() {
         val app = PdfApplication()
-        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
-        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_MODERATE)
-        app.onLowMemory()
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND)
         // verify execution without exceptions
     }
 }

@@ -18,17 +18,9 @@ class PdfApplication : Application(), ComponentCallbacks2 {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL || level == ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
             MemoryUtils.clearPdfBoxFontCache()
             MemoryUtils.clearTemporaryBitmaps()
-            System.gc()
         }
-    }
-
-    override fun onLowMemory() {
-        super.onLowMemory()
-        MemoryUtils.clearPdfBoxFontCache()
-        MemoryUtils.clearTemporaryBitmaps()
-        System.gc()
     }
 }

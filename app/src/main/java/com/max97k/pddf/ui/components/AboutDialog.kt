@@ -4,6 +4,7 @@ package com.max97k.pddf.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,10 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -155,7 +152,7 @@ fun AboutDialog(
                                         modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.SystemUpdate,
+                                            painterResource(R.drawable.ic_m3_system_update),
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -199,7 +196,7 @@ fun AboutDialog(
                                         modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.Refresh,
+                                            painterResource(R.drawable.ic_m3_refresh),
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -218,7 +215,7 @@ fun AboutDialog(
                                         modifier = Modifier.heightIn(min = 36.dp)
                                     ) {
                                         Icon(
-                                            Icons.Default.Refresh,
+                                            painterResource(R.drawable.ic_m3_refresh),
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -256,7 +253,7 @@ fun AboutDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.OpenInNew,
+                        painterResource(R.drawable.ic_m3_open_in_new),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -309,7 +306,7 @@ fun AboutDialog(
                     )
                     IconButton(onClick = { openExternalUrl(context, buildPddfReleaseNotesUrl(versionName)) }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.OpenInNew,
+                            painterResource(R.drawable.ic_m3_open_in_new),
                             contentDescription = stringResource(R.string.cd_release_notes),
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -144,7 +143,7 @@ fun MyApplicationTheme(
   val colorScheme =
     when {
       themeMode == ThemeMode.OLED_BLACK -> {
-          if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          if (dynamicColor) {
               val context = LocalContext.current
               val dynamicDark = dynamicDarkColorScheme(context)
               dynamicDark.copy(
@@ -166,7 +165,7 @@ fun MyApplicationTheme(
           }
       }
       themeMode == ThemeMode.AMOLED -> {
-          if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+          if (dynamicColor) {
               val context = LocalContext.current
               val dynamicDark = dynamicDarkColorScheme(context)
               dynamicDark.copy(
@@ -186,7 +185,7 @@ fun MyApplicationTheme(
               AmoledColorScheme
           }
       }
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+      dynamicColor -> {
         val context = LocalContext.current
         if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
       }

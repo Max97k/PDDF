@@ -61,6 +61,7 @@ class ComposeUiTests {
         assert(saveClicked)
         
         composeTestRule.onNodeWithText("test").performTextReplacement("test123")
+        composeTestRule.waitForIdle()
         assert(passwordChangedTo == "test123")
     }
 

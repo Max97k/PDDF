@@ -42,7 +42,6 @@
 -keep class * implements androidx.room.RoomDatabase$Callback {
     <init>();
 }
--keep class com.max97k.pddf.data.** { *; }
 -keep @androidx.room.Dao interface * { *; }
 -keep @androidx.room.Entity class * { *; }
 
@@ -63,19 +62,13 @@
 -keep class com.max97k.pddf.util.CryptoManager { *; }
 -keep class com.max97k.pddf.PdfMetadata { *; }
 -keep class com.max97k.pddf.data.ThemeMode { *; }
+-keep class com.max97k.pddf.data.ReadingMode { *; }
+-keep class com.max97k.pddf.data.DensityMode { *; }
+-keep class com.max97k.pddf.data.NotificationPreference { *; }
 
-# AndroidX PDF Viewer (keep reflection targets used by InkPdfViewerFragment)
--keepclassmembers class androidx.pdf.viewer.fragment.PdfViewerFragment {
-    *** pdfView;
-    *** pdfDocument;
-}
--keepclassmembers class androidx.pdf.view.PdfView {
-    public int getFirstVisiblePage();
-    public void scrollToPage(int);
-}
 -dontwarn androidx.pdf.**
 
-# kotlinx.serialization (Navigation type-safe routes)
+# kotlinx.serialization (OpenSourceLicenses JSON parsing)
 -keepattributes *Annotation*, InnerClasses
 -dontnote kotlinx.serialization.**
 -keep,includedescriptorclasses class com.max97k.pddf.**$$serializer { *; }
@@ -85,7 +78,6 @@
 -keepclasseswithmembers class com.max97k.pddf.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep class com.max97k.pddf.ui.navigation.** { *; }
 -keepclassmembers @kotlinx.serialization.Serializable class ** {
     static **$* *;
     *** Companion;

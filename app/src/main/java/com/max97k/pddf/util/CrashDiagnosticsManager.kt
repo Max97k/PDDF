@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.max97k.pddf.util
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.util.Log
 import java.io.File
@@ -10,21 +12,46 @@ import java.util.Date
 import java.util.Locale
 
 object CrashDiagnosticsManager : Thread.UncaughtExceptionHandler {
+    private const val REASON_MEMORY_LIMITER_API_37_2 = 17
     private const val MAX_RECORDS = 5
     private const val LOG_FILE_NAME = "crash_logs.txt"
     private var defaultHandler: Thread.UncaughtExceptionHandler? = null
     private var logFile: File? = null
+    @Volatile
+    private var lastMemoryLimiterSummary: String? = null
 
     fun initialize(context: Context) {
         logFile = File(context.filesDir, LOG_FILE_NAME)
+        lastMemoryLimiterSummary = getMemoryLimiterExitSummary(context)
         defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(this)
     }
 
+    fun getMemoryLimiterExitSummary(context: Context): String? {
+        return try {
+            val activityManager = context.getSystemService(ActivityManager::class.java) ?: return null
+            val exits = activityManager.getHistoricalProcessExitReasons(context.packageName, 0, MAX_RECORDS)
+            val limiterExit = exits.firstOrNull { isMemoryLimiterExit(it) } ?: return null
+            val description = sanitize(limiterExit.description.orEmpty().ifBlank { "MemoryLimiter" })
+            "Process terminated by MemoryLimiter (reason=${limiterExit.reason}, pssKb=${limiterExit.pss}, rssKb=${limiterExit.rss}): $description"
+        } catch (e: Exception) {
+            Log.w("CrashDiagnostics", "Unable to inspect ApplicationExitInfo", e)
+            null
+        }
+    }
+
+    internal fun isMemoryLimiterExit(exitInfo: ApplicationExitInfo): Boolean {
+        return exitInfo.reason == REASON_MEMORY_LIMITER_API_37_2 ||
+            exitInfo.description?.contains("MemoryLimiter", ignoreCase = true) == true
+    }
+
     fun getLogs(): String {
+        val memoryPrefix = lastMemoryLimiterSummary?.let { "$it\n\n" }.orEmpty()
         return try {
             if (logFile?.exists() == true) {
-                logFile?.readText() ?: ""
+                memoryPrefix + (logFile?.readText() ?: "")
+            } else if (memoryPrefix.isNotEmpty()) {
+                memoryPrefix.trimEnd()
             } else {
                 "No crash logs found."
             }
@@ -34,6 +61,7 @@ object CrashDiagnosticsManager : Thread.UncaughtExceptionHandler {
     }
 
     fun clearLogs() {
+        lastMemoryLimiterSummary = null
         try {
             logFile?.delete()
         } catch (e: Exception) {

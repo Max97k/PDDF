@@ -3,6 +3,9 @@
 package com.max97k.pddf.feature.viewer
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
@@ -23,6 +26,24 @@ class PdfTextToSpeechController(
 
     private var tts: TextToSpeech? = null
     private var isInitialized = false
+    private val audioManager: AudioManager? = context.getSystemService(AudioManager::class.java)
+    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            pause()
+        }
+    }
+    private val audioFocusRequest: AudioFocusRequest = AudioFocusRequest.Builder(
+        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+    )
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
+        .setOnAudioFocusChangeListener(audioFocusListener)
+        .build()
+    private var hasAudioFocus = false
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
@@ -119,15 +140,29 @@ class PdfTextToSpeechController(
             repository.extractPageText(uri, page)
         }
         if (!text.isNullOrBlank()) {
+            requestAudioFocusSafely()
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "page_$page")
         } else {
             nextPage()
         }
     }
 
+    private fun requestAudioFocusSafely() {
+        val manager = audioManager ?: return
+        val result = runCatching { manager.requestAudioFocus(audioFocusRequest) }.getOrNull()
+        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun abandonAudioFocusSafely() {
+        if (!hasAudioFocus) return
+        runCatching { audioManager?.abandonAudioFocusRequest(audioFocusRequest) }
+        hasAudioFocus = false
+    }
+
     fun pause() {
         readJob?.cancel()
         _isPlaying.value = false
+        abandonAudioFocusSafely()
         tts?.stop()
     }
 
@@ -135,6 +170,7 @@ class PdfTextToSpeechController(
         readJob?.cancel()
         _isPlaying.value = false
         _currentPage.value = 1
+        abandonAudioFocusSafely()
         tts?.stop()
     }
 
@@ -170,6 +206,7 @@ class PdfTextToSpeechController(
     fun release() {
         readJob?.cancel()
         cachedPagesText = null
+        abandonAudioFocusSafely()
         tts?.stop()
         tts?.shutdown()
         tts = null

@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -51,17 +52,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -79,7 +69,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -116,10 +106,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.max97k.pddf.MainUiAction
 import com.max97k.pddf.MainUiState
 import com.max97k.pddf.MainViewModel
@@ -174,7 +164,7 @@ fun PDFDecryptorScreen(
     viewModel: MainViewModel,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    windowWidthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact
+    windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -215,7 +205,7 @@ fun PDFDecryptorScreen(
         onAction = viewModel::onAction,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
-        windowWidthSizeClass = windowWidthSizeClass,
+        windowSizeClass = windowSizeClass,
         viewModel = viewModel
     )
 }
@@ -227,7 +217,7 @@ fun PDFDecryptorScreen(
     onAction: (MainUiAction) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    windowWidthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
+    windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfo().windowSizeClass,
     viewModel: MainViewModel? = null
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -435,7 +425,9 @@ fun PDFDecryptorScreen(
         }
     }
 
-    val isExpandedLayout = windowWidthSizeClass == WindowWidthSizeClass.Expanded && LocalConfiguration.current.screenHeightDp >= 480
+    val isExpandedLayout =
+        windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
+            windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
     Box(
         modifier = modifier
@@ -483,20 +475,20 @@ fun PDFDecryptorScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                                Icon(painterResource(R.drawable.ic_m3_lock), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
                             }
                         }
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         IconButton(onClick = openPasswordVault) {
-                            Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.content_desc_saved_passwords), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_m3_list), stringResource(R.string.content_desc_saved_passwords), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { showSettingsSheet = true }) {
-                            Icon(Icons.Default.Settings, stringResource(R.string.content_desc_settings), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_m3_settings), stringResource(R.string.content_desc_settings), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { showAboutDialog = true }) {
-                            Icon(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.content_desc_about), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_m3_help_outline), stringResource(R.string.content_desc_about), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -778,7 +770,7 @@ private fun DocumentSelectionPane(
     onSaveAllAttachments: () -> Unit
 ) {
     Button(onClick = onSelectPdfs, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-        Icon(Icons.Default.Folder, contentDescription = null)
+        Icon(painterResource(R.drawable.ic_m3_folder), contentDescription = null)
         Spacer(modifier = Modifier.width(8.dp))
         Text(stringResource(R.string.btn_select_pdfs))
     }
@@ -909,7 +901,7 @@ private fun AppUpdateBannerCard(
         ) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(
-                    Icons.Default.SystemUpdate,
+                    painterResource(R.drawable.ic_m3_system_update),
                     contentDescription = null,
                     tint = if (isDownloaded) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -944,9 +936,9 @@ private fun StatusBannerCard(
     modifier: Modifier = Modifier
 ) {
     val (containerColor, contentColor, icon) = when (statusLevel) {
-        StatusLevel.ERROR -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, Icons.Default.Error)
-        StatusLevel.WARNING -> Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, Icons.Default.Warning)
-        else -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, Icons.Default.CheckCircle)
+        StatusLevel.ERROR -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, painterResource(R.drawable.ic_m3_error))
+        StatusLevel.WARNING -> Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, painterResource(R.drawable.ic_m3_warning))
+        else -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, painterResource(R.drawable.ic_m3_check_circle))
     }
     val displayMessage = if ('\n' !in statusMessage) {
         statusMessage
@@ -992,7 +984,7 @@ private fun DecryptActionButtons(
                 enabled = uiState.password.isNotEmpty(),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ic_m3_visibility), contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(R.string.btn_decrypt_and_preview), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
             }
@@ -1036,12 +1028,12 @@ private fun DecryptActionButtons(
 
 @Composable
 fun PDFDecryptorRoute(
+    viewModel: MainViewModel,
     modifier: Modifier = Modifier,
-    viewModel: MainViewModel = hiltViewModel(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
-    windowWidthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact
+    windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
 ) {
-    PDFDecryptorScreen(viewModel = viewModel, modifier = modifier, snackbarHostState = snackbarHostState, windowWidthSizeClass = windowWidthSizeClass)
+    PDFDecryptorScreen(viewModel = viewModel, modifier = modifier, snackbarHostState = snackbarHostState, windowSizeClass = windowSizeClass)
 }
 
 @Preview(showBackground = true)

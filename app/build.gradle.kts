@@ -22,14 +22,18 @@ jacoco {
 
 android {
   namespace = "com.max97k.pddf"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) {
+      minorApiLevel = 2
+    }
+  }
 
   defaultConfig {
     applicationId = "com.max97k.pddf"
     minSdk = 36
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 27
-    versionName = (project.findProperty("versionName") as? String) ?: "0.9.10"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 28
+    versionName = (project.findProperty("versionName") as? String) ?: "0.9.11"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -181,10 +185,8 @@ dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.activity.compose)
   implementation(libs.kotlinx.collections.immutable)
-  implementation(libs.androidx.compose.material.icons.core)
-  implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
-  implementation(libs.androidx.compose.material3.windowsizeclass)
+  implementation(libs.androidx.compose.material3.adaptive)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
@@ -202,6 +204,7 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.pdfbox.android)
   implementation(libs.androidx.biometric)
+  implementation(libs.androidx.biometric.compose)
   implementation(libs.androidx.fragment.ktx)
   implementation(libs.androidx.pdf.viewer.fragment)
   implementation(libs.androidx.datastore.preferences)
@@ -224,8 +227,6 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   implementation(libs.hilt.android)
-  implementation(libs.androidx.hilt.navigation.compose)
-  implementation(libs.androidx.navigation.compose)
   "ksp"(libs.hilt.compiler)
   "ksp"(libs.androidx.room.compiler)
 }

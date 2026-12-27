@@ -13,6 +13,7 @@ import android.print.PrintManager
 import android.util.Log
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -40,27 +41,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -74,6 +56,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -87,7 +70,6 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,8 +96,11 @@ import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commit
 import androidx.fragment.app.commitNow
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.max97k.pddf.R
 import com.max97k.pddf.data.AppDatabase
@@ -300,8 +285,8 @@ fun PdfViewerScreen(
     }
     val securityPreferences = viewerEntryPoint?.securityPreferences()
         ?: remember(context) { SecurityPreferences(context.applicationContext) }
-    val readingMode by securityPreferences.readingMode.collectAsState()
-    val preserveImages by securityPreferences.preserveEmbeddedImages.collectAsState()
+    val readingMode by securityPreferences.readingMode.collectAsStateWithLifecycle()
+    val preserveImages by securityPreferences.preserveEmbeddedImages.collectAsStateWithLifecycle()
     val layerPaint = remember(readingMode, isDarkTheme, preserveImages) {
         buildReadingModePaint(readingMode, isDarkTheme, preserveImages)
     }
@@ -319,7 +304,7 @@ fun PdfViewerScreen(
     LaunchedEffect(uri, effectiveViewModel) {
         effectiveViewModel?.loadBookmarks(uri)
     }
-    val bookmarks = effectiveViewModel?.bookmarks?.collectAsState()?.value ?: emptyList()
+    val bookmarks = effectiveViewModel?.bookmarks?.collectAsStateWithLifecycle()?.value ?: emptyList()
 
     val containerId = rememberSaveable { View.generateViewId() }
     val fragmentTag = remember(containerId) { "pdf_viewer_$containerId" }
@@ -331,6 +316,7 @@ fun PdfViewerScreen(
 
     val ttsController = remember { PdfTextToSpeechController(context, repository, coroutineScope) }
     var ttsBarVisible by rememberSaveable { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { ttsController.pause() }
     DisposableEffect(ttsController) { onDispose { ttsController.release() } }
 
     LaunchedEffect(topBarVisible, insetsController) {
@@ -412,7 +398,7 @@ fun PdfViewerScreen(
                             onClick = onClose,
                             modifier = Modifier.semantics { contentDescription = closeDesc }
                         ) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = closeDesc)
+                            Icon(painter = painterResource(R.drawable.ic_m3_close), contentDescription = closeDesc)
                         }
                     },
                     actions = {
@@ -422,7 +408,7 @@ fun PdfViewerScreen(
                             if (isSearchActive) topBarVisible = true
                         }) {
                             Icon(
-                                imageVector = Icons.Default.Search,
+                                painter = painterResource(R.drawable.ic_m3_search),
                                 contentDescription = stringResource(
                                     if (isSearchActive) R.string.btn_exit_search_pdf else R.string.btn_search_pdf
                                 )
@@ -430,44 +416,44 @@ fun PdfViewerScreen(
                         }
                         if (onSaveAs != null) {
                             IconButton(onClick = onSaveAs) {
-                                Icon(Icons.Default.Save, contentDescription = stringResource(R.string.btn_save_as))
+                                Icon(painterResource(R.drawable.ic_m3_save), contentDescription = stringResource(R.string.btn_save_as))
                             }
                         }
                         if (onShare != null) {
                             IconButton(onClick = onShare) {
-                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.btn_share_file))
+                                Icon(painterResource(R.drawable.ic_m3_share), contentDescription = stringResource(R.string.btn_share_file))
                             }
                         }
                         Box {
                             IconButton(onClick = { showMoreMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more_options))
+                                Icon(painterResource(R.drawable.ic_m3_more_vert), contentDescription = stringResource(R.string.cd_more_options))
                             }
                             DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
                                 if (outline.isNotEmpty()) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.title_table_of_contents)) },
-                                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ic_m3_list), contentDescription = null) },
                                         onClick = { showMoreMenu = false; showOutlineDrawer = true }
                                     )
                                 }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.action_view_bookmarks)) },
-                                    leadingIcon = { Icon(Icons.Default.Bookmark, contentDescription = null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_m3_bookmark), contentDescription = null) },
                                     onClick = { showMoreMenu = false; showBookmarksSheet = true }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.btn_page_overview)) },
-                                    leadingIcon = { Icon(Icons.Default.GridView, contentDescription = null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_m3_grid_view), contentDescription = null) },
                                     onClick = { showMoreMenu = false; showPageOverview = true }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.btn_reading_mode)) },
-                                    leadingIcon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_m3_palette), contentDescription = null) },
                                     onClick = { showMoreMenu = false; showReadingModeSheet = true }
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.cd_tts)) },
-                                    leadingIcon = { Icon(Icons.Default.RecordVoiceOver, contentDescription = null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_m3_record_voice_over), contentDescription = null) },
                                     onClick = {
                                         showMoreMenu = false
                                         ttsBarVisible = !ttsBarVisible
@@ -476,25 +462,25 @@ fun PdfViewerScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.btn_print)) },
-                                    leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_m3_print), contentDescription = null) },
                                     onClick = { showMoreMenu = false; showPrintDialog = true }
                                 )
                                 if (onRotateAll != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.btn_rotate_cw)) },
-                                        leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ic_m3_refresh), contentDescription = null) },
                                         onClick = { showMoreMenu = false; onRotateAll(90) }
                                     )
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.btn_rotate_ccw)) },
-                                        leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ic_m3_refresh), contentDescription = null) },
                                         onClick = { showMoreMenu = false; onRotateAll(-90) }
                                     )
                                 }
                                 if (onExtract != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.btn_extract_pages)) },
-                                        leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ic_m3_settings), contentDescription = null) },
                                         onClick = { showMoreMenu = false; onExtract() }
                                     )
                                 }
@@ -612,7 +598,7 @@ fun PdfViewerScreen(
                             if (outline.isNotEmpty()) {
                                 IconButton(onClick = { showOutlineDrawer = true }) {
                                     Icon(
-                                        Icons.AutoMirrored.Filled.List,
+                                        painterResource(R.drawable.ic_m3_list),
                                         contentDescription = stringResource(R.string.title_table_of_contents),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -630,32 +616,32 @@ fun PdfViewerScreen(
                                 }
                             }) {
                                 Icon(
-                                    imageVector = if (isCurrentPageBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                                    painter = if (isCurrentPageBookmarked) painterResource(R.drawable.ic_m3_bookmark) else painterResource(R.drawable.ic_m3_bookmark_border),
                                     contentDescription = stringResource(R.string.cd_bookmark),
                                     tint = if (isCurrentPageBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             IconButton(onClick = { showPageOverview = true }) {
-                                Icon(Icons.Default.GridView, contentDescription = stringResource(R.string.btn_page_overview), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(painterResource(R.drawable.ic_m3_grid_view), contentDescription = stringResource(R.string.btn_page_overview), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = { showReadingModeSheet = true }) {
-                                Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.btn_reading_mode), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(painterResource(R.drawable.ic_m3_palette), contentDescription = stringResource(R.string.btn_reading_mode), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             IconButton(onClick = {
                                 ttsBarVisible = !ttsBarVisible
                                 if (!ttsBarVisible) ttsController.stop()
                             }) {
-                                Icon(Icons.Default.RecordVoiceOver, contentDescription = stringResource(R.string.cd_tts), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(painterResource(R.drawable.ic_m3_record_voice_over), contentDescription = stringResource(R.string.cd_tts), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
 
                 AnimatedVisibility(visible = ttsBarVisible, modifier = Modifier.align(Alignment.BottomCenter)) {
-                    val isPlaying by ttsController.isPlaying.collectAsState()
-                    val currentPage by ttsController.currentPage.collectAsState()
-                    val totalPages by ttsController.totalPages.collectAsState()
-                    val rate by ttsController.playbackRate.collectAsState()
+                    val isPlaying by ttsController.isPlaying.collectAsStateWithLifecycle()
+                    val currentPage by ttsController.currentPage.collectAsStateWithLifecycle()
+                    val totalPages by ttsController.totalPages.collectAsStateWithLifecycle()
+                    val rate by ttsController.playbackRate.collectAsStateWithLifecycle()
 
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -670,26 +656,40 @@ fun PdfViewerScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 IconButton(onClick = { ttsController.previousPage() }) {
-                                    Icon(Icons.Default.SkipPrevious, stringResource(R.string.cd_previous_page))
+                                    Icon(painterResource(R.drawable.ic_m3_skip_previous), stringResource(R.string.cd_previous_page))
                                 }
                                 IconButton(onClick = {
                                     if (isPlaying) ttsController.pause() else ttsController.play(uri.toString(), currentPage)
                                 }) {
                                     Icon(
-                                        if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                        if (isPlaying) painterResource(R.drawable.ic_m3_pause) else painterResource(R.drawable.ic_m3_play_arrow),
                                         stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play)
                                     )
                                 }
                                 IconButton(onClick = { ttsController.stop() }) {
-                                    Icon(Icons.Default.Stop, stringResource(R.string.cd_stop))
+                                    Icon(painterResource(R.drawable.ic_m3_stop), stringResource(R.string.cd_stop))
                                 }
                                 IconButton(onClick = { ttsController.nextPage() }) {
-                                    Icon(Icons.Default.SkipNext, stringResource(R.string.cd_next_page))
+                                    Icon(painterResource(R.drawable.ic_m3_skip_next), stringResource(R.string.cd_next_page))
                                 }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                val rateSliderState = remember {
+                                    SliderState(value = rate, steps = 14, trackRange = 0.5f..2.0f)
+                                }
+                                LaunchedEffect(rate) {
+                                    if (rateSliderState.value != rate) {
+                                        rateSliderState.value = rate
+                                    }
+                                }
                                 Text(stringResource(R.string.label_tts_speed, rate), modifier = Modifier.padding(end = 8.dp))
-                                Slider(value = rate, onValueChange = { ttsController.setRate(it) }, valueRange = 0.5f..2.0f, steps = 14)
+                                Slider(
+                                    state = rateSliderState,
+                                    onValueChange = {
+                                        rateSliderState.value = it
+                                        ttsController.setRate(it)
+                                    }
+                                )
                             }
                             Text(
                                 text = stringResource(R.string.label_tts_page, currentPage, if (totalPages > 0) totalPages.toString() else "-"),
@@ -781,7 +781,7 @@ fun PdfViewerScreen(
         }
 
         if (showAddBookmarkDialog && currentPageIndex != null) {
-            var note by remember { mutableStateOf("") }
+            val noteState = rememberTextFieldState()
             AlertDialog(
                 onDismissRequest = { showAddBookmarkDialog = false },
                 title = { Text(stringResource(R.string.title_add_bookmark)) },
@@ -789,16 +789,16 @@ fun PdfViewerScreen(
                     Column {
                         Text(stringResource(R.string.content_desc_page, (currentPageIndex ?: 0) + 1))
                         OutlinedTextField(
-                            value = note,
-                            onValueChange = { note = it },
+                            state = noteState,
                             label = { Text(stringResource(R.string.label_note_optional)) },
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                         )
                     }
                 },
                 confirmButton = {
                     Button(onClick = {
-                        effectiveViewModel?.addBookmark(currentPageIndex ?: 0, note.ifEmpty { null })
+                        effectiveViewModel?.addBookmark(currentPageIndex ?: 0, noteState.text.toString().ifEmpty { null })
                         showAddBookmarkDialog = false
                     }) { Text(stringResource(R.string.btn_save)) }
                 },
@@ -835,7 +835,7 @@ fun PdfViewerScreen(
                                         }
                                     }
                                     IconButton(onClick = { effectiveViewModel?.deleteBookmark(bookmark.pageIndex) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.cd_delete_bookmark))
+                                        Icon(painterResource(R.drawable.ic_m3_delete), contentDescription = stringResource(R.string.cd_delete_bookmark))
                                     }
                                 }
                                 HorizontalDivider()

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +36,7 @@ fun PdfWatermarkDialog(
     onApply: (String) -> Unit
 ) {
     var selectedPreset by remember { mutableStateOf("CONFIDENTIAL") }
-    var customText by remember { mutableStateOf("") }
+    val customTextState = rememberTextFieldState()
     val presets = listOf("CONFIDENTIAL", "DRAFT", "COPY", "Custom")
 
     AlertDialog(
@@ -60,9 +62,9 @@ fun PdfWatermarkDialog(
                 }
                 if (selectedPreset == "Custom") {
                     OutlinedTextField(
-                        value = customText,
-                        onValueChange = { customText = it },
+                        state = customTextState,
                         label = { Text(stringResource(R.string.label_custom_text)) },
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
@@ -73,7 +75,7 @@ fun PdfWatermarkDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val finalString = if (selectedPreset == "Custom") customText else selectedPreset
+                    val finalString = if (selectedPreset == "Custom") customTextState.text.toString() else selectedPreset
                     if (finalString.isNotBlank()) {
                         onApply(finalString)
                     }

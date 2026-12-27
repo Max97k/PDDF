@@ -248,15 +248,13 @@ class HistoricalBugPropertyTest {
     }
 
     // -------------------------------------------------------------------------
-    // Commit 3f78d29: ProGuard Keeps Serialization Routes & Reflection Targets
+    // Commit 3f78d29: ProGuard Keeps Serialization & Crypto Targets
+    // (ui.navigation & androidx.pdf reflection removed in API 37.2 modernization)
     // -------------------------------------------------------------------------
     @Test
     fun prop_3f78d29_proguardRulesKeepSerializationRoutesAndPdfViewer() {
         val rules = File("proguard-rules.pro").readText()
-        assertTrue(rules.contains("com.max97k.pddf.ui.navigation.**"))
         assertTrue(rules.contains("kotlinx.serialization.KSerializer"))
-        assertTrue(rules.contains("androidx.pdf.viewer.fragment.PdfViewerFragment"))
-        assertTrue(rules.contains("androidx.pdf.view.PdfView"))
         assertTrue(rules.contains("com.max97k.pddf.util.CryptoManager"))
     }
 
