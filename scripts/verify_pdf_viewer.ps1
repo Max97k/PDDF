@@ -651,7 +651,7 @@ $xmlAbout = Dump-UiHierarchy
 if (-not $xmlAbout) { throw "Failed to dump AboutDialog UI hierarchy!" }
 $aboutRaw = $xmlAbout.OuterXml
 foreach ($expectedText in @(
-    "Copyright 2026 Max97k · Apache License 2.0",
+    "Copyright 2026 Max97k · All Rights Reserved",
     "Privacy Policy",
     "Apache-2.0 License",
     "Open Source Licenses"

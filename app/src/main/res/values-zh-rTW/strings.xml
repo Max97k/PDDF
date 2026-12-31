@@ -322,9 +322,9 @@
     <string name="btn_next">下一步</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">隱私權政策</string>
-    <string name="btn_apache_license">Apache-2.0 授權條款</string>
+    <string name="btn_apache_license">保留所有權利</string>
     <string name="btn_open_source_licenses">開放原始碼授權</string>
     <string name="oss_licenses_dialog_title">開放原始碼授權</string>
     <string name="oss_licenses_empty">找不到隨附的第三方開源授權資料。</string>

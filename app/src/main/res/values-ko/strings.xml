@@ -318,9 +318,9 @@
     <string name="btn_next">다음</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">개인정보 처리방침</string>
-    <string name="btn_apache_license">Apache-2.0 라이선스</string>
+    <string name="btn_apache_license">모든 권리 보유</string>
     <string name="btn_open_source_licenses">오픈소스 라이선스</string>
     <string name="oss_licenses_dialog_title">오픈소스 라이선스</string>
     <string name="oss_licenses_empty">포함된 서드파티 라이선스 메타데이터가 없습니다.</string>

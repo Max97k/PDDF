@@ -1,5 +1,5 @@
 // Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// All rights reserved.
 @file:OptIn(
     androidx.compose.foundation.ExperimentalFoundationApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class

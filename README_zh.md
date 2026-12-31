@@ -2,14 +2,14 @@
 
 # 📄 PDDF — Android 本地批量 PDF 密碼解密工具
 
-**一款現代化、輕量、極度注重隱私的開源 Android 應用程式，在您的裝置本機 100% 離線批量解除 PDF 密碼保護。**
+**一款現代化、輕量、極度注重隱私的 Android 應用程式，在您的裝置本機 100% 離線批量解除 PDF 密碼保護。**
 
 [![平台支援](https://img.shields.io/badge/平台-Android%207.0%2B%20(API%2024%2B)-3DDC84?style=flat-square&logo=android&logoColor=white)](https://android.com)
 [![Google Play 測試](https://img.shields.io/badge/Google%20Play-加入測試計畫-brightgreen?style=flat-square&logo=googleplay&logoColor=white)](https://play.google.com/apps/testing/com.max97k.pddf)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20%7C%20Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![隱私保證](https://img.shields.io/badge/隱私-100%25%20離線%20%7C%20無網路權限-success?style=flat-square&logo=shield&logoColor=white)](#-隱私與安全架構設計)
-[![開源授權](https://img.shields.io/badge/授權-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
+[![授權](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
 [![測試覆蓋](https://img.shields.io/badge/測試-Robolectric%20%7C%20JaCoCo-orange?style=flat-square&logo=junit5&logoColor=white)](#-測試與程式碼覆蓋率)
 
 [English](README.md) • [繁體中文](README_zh.md)
@@ -29,7 +29,7 @@ PDDF 目前正在 Google Play 進行公開/封閉測試，歡迎點擊下方連�
 
 ## 📖 專案簡介
 
-**PDDF (PDF Decryptor)** 是一款使用 **Kotlin** 與 **Jetpack Compose (Material 3)** 打造的現代化 Android 開源工具。專為快速、安全、批次解除各類受密碼保護的 PDF 文件（例如：銀行電子對帳單、薪資單、電子合約與保單）而設計。
+**PDDF (PDF Decryptor)** 是一款使用 **Kotlin** 與 **Jetpack Compose (Material 3)** 打造的現代化 Android 工具。專為快速、安全、批次解除各類受密碼保護的 PDF 文件（例如：銀行電子對帳單、薪資單、電子合約與保單）而設計。
 
 市面上許多 PDF 解密服務需要將檔案上傳至第三方雲端伺服器，潛藏個人資料與機密外洩的風險。PDDF 透過內建的 Apache PDFBox Android 核心，**100% 在手機本地端**完成所有解密運算。本應用程式在系統清單中**完全未宣告任何網路權限 (`INTERNET`)**，從根本上確保您的私密檔案、密碼與個人資料絕不離開您的裝置！
 
@@ -233,9 +233,9 @@ PDDF/
 
 ---
 
-## 📄 開源授權
+## 📄 授權條款
 
-本專案採用 **Apache License 2.0** 授權釋出，詳情請參閱 [LICENSE](LICENSE) 檔案。
+Copyright (c) 2026 Max97k. **保留所有權利 (All Rights Reserved)**，詳情請參閱 [LICENSE](LICENSE) 檔案。
 
 ---
 

@@ -1,5 +1,5 @@
 # Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# All rights reserved.
 
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
@@ -181,7 +181,7 @@ class PublishPlayInternalTest(unittest.TestCase):
             root = Path(td)
             (root / "app").mkdir(parents=True)
             (root / "tools").mkdir(parents=True)
-            (root / "tools" / "check.py").write_text("# Copyright 2026 Max97k\n# SPDX-License-Identifier: Apache-2.0\n", encoding="utf-8")
+            (root / "tools" / "check.py").write_text("# Copyright 2026 Max97k\n# All rights reserved.\n", encoding="utf-8")
             (root / "keystore.properties").write_text("storeFile=pddf.jks\n", encoding="utf-8")
             (root / "gradlew.bat").write_text("@echo off\n", encoding="utf-8")
             (root / "gradlew").write_text("#!/bin/sh\n", encoding="utf-8")
