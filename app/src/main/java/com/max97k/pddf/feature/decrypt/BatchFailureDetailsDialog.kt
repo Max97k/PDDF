@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.feature.decrypt
 
 import android.net.Uri
@@ -17,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import com.max97k.pddf.DecryptStatus
 import com.max97k.pddf.R
 import com.max97k.pddf.domain.model.FailedFileRecord
@@ -36,6 +37,7 @@ fun BatchFailureDetailsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(stringResource(R.string.title_batch_failure_details)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -70,8 +72,12 @@ fun BatchFailureDetailsDialog(
                             )
                             Column(modifier = Modifier.padding(start = 8.dp)) {
                                 Text(text = record.fileName, style = MaterialTheme.typography.bodyMedium)
+                                val localizedReason = when (record.errorType) {
+                                    DecryptStatus.WRONG_PASSWORD -> stringResource(R.string.msg_wrong_password_try_again)
+                                    else -> record.message
+                                }
                                 Text(
-                                    text = record.message,
+                                    text = localizedReason,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.error
                                 )

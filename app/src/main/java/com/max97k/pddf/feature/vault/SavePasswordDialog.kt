@@ -1,7 +1,7 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.feature.vault
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -53,7 +53,8 @@ fun SavePasswordDialog(
                 OutlinedTextField(
                     state = passwordNameState,
                     label = { Text(stringResource(R.string.label_password_name_hint)) },
-                    lineLimits = TextFieldLineLimits.SingleLine
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 PasswordStrengthIndicator(password = currentPassword)
             }

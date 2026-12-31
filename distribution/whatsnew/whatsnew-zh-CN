@@ -1,1 +1,1 @@
-v0.9.11 版本更新：对齐 Android 17.2 与 Compose 1.13 最新官方规范 — 升级 Gradle/AGP/Kotlin/KSP/Hilt/Biometric 1.4、全面迁移至 OutlinedSecureTextField 与 TextFieldState、新增 TTS 音频焦点管理与 MemoryLimiter 诊断，并移除反射与过时图标库依赖。
+v0.9.12 版本更新：项目授权调整为 All Rights Reserved（保留第三方开源声明与许可清单），并完成 Pixel 8 Pro（Android 17）真机全界面视觉与 logcat 验证，修复主界面横屏排版、PDF 查看器工具栏与书签/TTS 导航栏遮挡、语言切换、批量失败提示安全遮蔽、对话框按钮与多语言细节问题。

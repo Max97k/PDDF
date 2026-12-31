@@ -320,9 +320,9 @@
     <string name="btn_next">Suivant</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">Confidentialité</string>
-    <string name="btn_apache_license">Licence Apache-2.0</string>
+    <string name="btn_license">Licence</string>
     <string name="btn_open_source_licenses">Licences open source</string>
     <string name="oss_licenses_dialog_title">Licences open source</string>
     <string name="oss_licenses_empty">Aucune métadonnée de licence tierce trouvée.</string>

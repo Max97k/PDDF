@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.feature.viewer
 
 import androidx.compose.ui.res.painterResource
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +42,7 @@ fun PdfOutlineDrawer(
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null
 ) {
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

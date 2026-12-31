@@ -301,9 +301,9 @@
 
     <!-- Settings: Metadata Export & Storage & Auto-lock -->
     <string name="setting_export_csv_title">匯出為 CSV</string>
-    <string name="setting_export_csv_desc">匯出最近處理檔案的元資料報表</string>
+    <string name="setting_export_csv_desc">匯出最近處理檔案的中繼資料報表</string>
     <string name="setting_export_json_title">匯出為 JSON</string>
-    <string name="setting_export_json_desc">匯出最近處理檔案的元資料報表</string>
+    <string name="setting_export_json_desc">匯出最近處理檔案的中繼資料報表</string>
     <string name="setting_granted_folders_title">已授權儲存目錄</string>
     <string name="setting_granted_folders_count">目前授權數量：%1$d</string>
     <string name="setting_auto_lock_title">閒置自動上鎖時間</string>
@@ -322,9 +322,9 @@
     <string name="btn_next">下一步</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">隱私權政策</string>
-    <string name="btn_apache_license">Apache-2.0 授權條款</string>
+    <string name="btn_license">授權條款</string>
     <string name="btn_open_source_licenses">開放原始碼授權</string>
     <string name="oss_licenses_dialog_title">開放原始碼授權</string>
     <string name="oss_licenses_empty">找不到隨附的第三方開源授權資料。</string>

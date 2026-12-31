@@ -1,7 +1,8 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.ui.components
 
+import android.app.LocaleManager
+import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -44,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.core.os.LocaleListCompat
 import com.max97k.pddf.R
 import com.max97k.pddf.data.DensityMode
@@ -127,7 +130,14 @@ fun SettingsBottomSheet(
     val scrollState = rememberScrollState()
     val transparentListColors = ListItemDefaults.colors(containerColor = Color.Transparent)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, modifier = modifier) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(
+            securePolicy = if (screenshotProtectionEnabled) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit
+        ),
+        modifier = modifier
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -217,8 +227,15 @@ fun SettingsBottomSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             var expandedLanguage by remember { mutableStateOf(false) }
-            val currentLocales = AppCompatDelegate.getApplicationLocales()
-            val rawLangTag = if (currentLocales.isEmpty) "" else (currentLocales.toLanguageTags().split(",").firstOrNull() ?: "")
+            val context = LocalContext.current
+            val localeManager = remember(context) { context.getSystemService(LocaleManager::class.java) }
+            val rawLangTag = if (localeManager != null) {
+                val appLocales = localeManager.applicationLocales
+                if (appLocales.isEmpty) "" else (appLocales.toLanguageTags().split(",").firstOrNull() ?: "")
+            } else {
+                val currentLocales = AppCompatDelegate.getApplicationLocales()
+                if (currentLocales.isEmpty) "" else (currentLocales.toLanguageTags().split(",").firstOrNull() ?: "")
+            }
             val currentLangTag = if (rawLangTag.equals("in", ignoreCase = true)) "id" else rawLangTag
             val languageOptions = listOf(
                 "" to stringResource(R.string.language_system_default),
@@ -258,8 +275,12 @@ fun SettingsBottomSheet(
                             .fillMaxWidth()
                             .padding(start = 32.dp)
                             .clickable {
-                                val localeList = if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
-                                AppCompatDelegate.setApplicationLocales(localeList)
+                                if (localeManager != null) {
+                                    localeManager.applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+                                } else {
+                                    val localeList = if (tag.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(tag)
+                                    AppCompatDelegate.setApplicationLocales(localeList)
+                                }
                                 expandedLanguage = false
                             }
                             .semantics { role = Role.RadioButton }
@@ -286,7 +307,6 @@ fun SettingsBottomSheet(
 
             SettingsSectionHeader(title = stringResource(R.string.settings_section_storage))
 
-            val context = LocalContext.current
             var showSafDialog by remember { mutableStateOf(false) }
             val persistedCount = remember(showSafDialog) { context.contentResolver.persistedUriPermissions.size }
 

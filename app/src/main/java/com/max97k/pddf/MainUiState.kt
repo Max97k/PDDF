@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf
 
 import android.net.Uri
@@ -42,6 +41,7 @@ data class MainUiState(
     // 3. Decryption & Processing Status
     val isProcessing: Boolean = false,
     val statusMessage: String? = null,
+    val explicitStatusLevel: StatusLevel? = null,
     val lastDecryptedUri: Uri? = null,
     val lastExportSuccess: Boolean? = null,
     val previewPdfUri: Uri? = null,
@@ -114,7 +114,7 @@ data class MainUiState(
      * Replaces brittle startsWith("Error") / contains("❌") string checks in UI.
      */
     val statusLevel: StatusLevel
-        get() = when {
+        get() = explicitStatusLevel ?: when {
             statusMessage == null -> StatusLevel.NONE
             statusMessage.contains("❌") -> StatusLevel.ERROR
             statusMessage.contains("⚠️") -> StatusLevel.WARNING

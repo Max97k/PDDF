@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.ui.components
 
 import android.content.Intent
@@ -46,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.max97k.pddf.R
 import com.max97k.pddf.data.OpenSourceNotice
@@ -76,7 +76,7 @@ private fun openExternalUrl(context: android.content.Context, url: String) {
 
 /**
  * About & What's New dialog — displays application identity, version,
- * Google Play in-app update checker, open-source project repository link, and release changelog.
+ * Google Play in-app update checker, project repository link, and release changelog.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -280,7 +280,7 @@ fun AboutDialog(
                         Text(stringResource(R.string.btn_privacy_policy))
                     }
                     OutlinedButton(onClick = { openExternalUrl(context, PDDF_LICENSE_URL) }) {
-                        Text(stringResource(R.string.btn_apache_license))
+                        Text(stringResource(R.string.btn_license))
                     }
                     OutlinedButton(
                         onClick = { showOssLicensesDialog = true }
@@ -369,24 +369,34 @@ private fun OpenSourceLicensesDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 380.dp),
+                    contentPadding = PaddingValues(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(notices, key = { it.coordinates }) { notice ->
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
                                 text = notice.displayName,
                                 style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Text(
                                 text = notice.coordinates,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                softWrap = true,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.fillMaxWidth()
                             )
                             Text(
                                 text = notice.licenseSummary,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

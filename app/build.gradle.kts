@@ -32,8 +32,8 @@ android {
     applicationId = "com.max97k.pddf"
     minSdk = 36
     targetSdk = 37
-    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 28
-    versionName = (project.findProperty("versionName") as? String) ?: "0.9.11"
+    versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 29
+    versionName = (project.findProperty("versionName") as? String) ?: "0.9.12"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -267,8 +267,8 @@ tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
   licenseChoice = org.cyclonedx.model.LicenseChoice().apply {
     addLicense(
       org.cyclonedx.model.License().apply {
-        id = "Apache-2.0"
-        url = "https://www.apache.org/licenses/LICENSE-2.0"
+        name = "All Rights Reserved"
+        url = "https://github.com/Max97k/PDDF/blob/main/LICENSE"
       }
     )
   }

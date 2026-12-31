@@ -37,4 +37,4 @@ https://github.com/Max97k/PDDF/issues
 
 ---
 
-*Copyright 2026 Max97k • PDF Decryptor (PDDF) • Open Source under [Apache License 2.0](LICENSE)*
+*Copyright 2026 Max97k • PDF Decryptor (PDDF) • [All Rights Reserved](LICENSE)*

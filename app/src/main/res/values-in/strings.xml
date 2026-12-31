@@ -318,9 +318,9 @@
     <string name="btn_next">Berikutnya</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">Kebijakan Privasi</string>
-    <string name="btn_apache_license">Lisensi Apache-2.0</string>
+    <string name="btn_license">Lisensi</string>
     <string name="btn_open_source_licenses">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_dialog_title">Lisensi Sumber Terbuka</string>
     <string name="oss_licenses_empty">Tidak ada metadata lisensi pihak ketiga yang dibundel.</string>

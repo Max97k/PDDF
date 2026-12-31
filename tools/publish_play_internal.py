@@ -1,5 +1,4 @@
-# Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Max97k. All Rights Reserved.
 
 """Build, verify compliance/tests, and publish signed PDDF AAB to Google Play Internal Testing.
 
@@ -32,7 +31,7 @@ ANDROID_PUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 API_BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications"
 LICENSEE_ASSET_ENTRY = "base/assets/app/cash/licensee/artifacts.json"
-EXPECTED_SPDX_HEADER = "# SPDX-License-Identifier: Apache-2.0"
+EXPECTED_COPYRIGHT_HEADER = "# Copyright 2026 Max97k. All Rights Reserved."
 
 _APP_ID_RE = re.compile(r'applicationId\s*=\s*"([^"]+)"')
 _VERSION_CODE_RE = re.compile(r'(versionCode\s*=[^\n]*?:\s*)(\d+)')
@@ -103,7 +102,7 @@ def verify_signed_aab(aab_path: Path) -> int:
     return size
 
 
-def verify_python_spdx_headers(repo_root: Path) -> int:
+def verify_python_copyright_headers(repo_root: Path) -> int:
     tools_dir = repo_root / "tools"
     if not tools_dir.is_dir():
         raise PlayPublishError(f"Tools directory not found: {tools_dir}")
@@ -116,12 +115,11 @@ def verify_python_spdx_headers(repo_root: Path) -> int:
             head = path.read_text(encoding="utf-8").splitlines()[:3]
         except OSError as exc:
             raise PlayPublishError(f"Failed to read {path}: {exc}") from exc
-        has_copyright = any(line.startswith("# Copyright ") for line in head)
-        has_spdx = any(line.strip() == EXPECTED_SPDX_HEADER for line in head)
-        if not (has_copyright and has_spdx):
+        has_copyright = any(line.strip() == EXPECTED_COPYRIGHT_HEADER for line in head)
+        if not has_copyright:
             missing.append(path.name)
     if missing:
-        raise PlayPublishError(f"Python script(s) missing Copyright/SPDX header: {', '.join(missing)}")
+        raise PlayPublishError(f"Python script(s) missing Copyright header: {', '.join(missing)}")
     return len(py_files)
 
 
@@ -157,7 +155,7 @@ def verify_licensee_artifacts(artifacts_path: Path) -> int:
     return len(_parse_non_empty_json_list(raw, str(artifacts_path)))
 
 
-def _extract_spdx_ids(license_entries: object) -> set[str]:
+def _extract_license_identifiers(license_entries: object) -> set[str]:
     if not isinstance(license_entries, list):
         return set()
     ids: set[str] = set()
@@ -165,8 +163,13 @@ def _extract_spdx_ids(license_entries: object) -> set[str]:
         if not isinstance(entry, dict):
             continue
         lic = entry.get("license")
-        if isinstance(lic, dict) and isinstance(lic.get("id"), str):
-            ids.add(lic["id"])
+        if isinstance(lic, dict):
+            lic_id = lic.get("id")
+            if isinstance(lic_id, str) and lic_id.strip():
+                ids.add(lic_id.strip())
+            lic_name = lic.get("name")
+            if isinstance(lic_name, str) and lic_name.strip():
+                ids.add(lic_name.strip())
         expr = entry.get("expression")
         if isinstance(expr, str) and expr.strip():
             ids.add(expr.strip())
@@ -203,9 +206,9 @@ def verify_sbom(sbom_path: Path, expected_version: str) -> dict[str, object]:
     if version != expected_version:
         raise PlayPublishError(f"SBOM root version {version!r} does not match expected {expected_version!r}: {sbom_path}")
 
-    license_ids = _extract_spdx_ids(component.get("licenses")) | _extract_spdx_ids(metadata.get("licenses"))
-    if "Apache-2.0" not in license_ids:
-        raise PlayPublishError(f"SBOM root metadata missing Apache-2.0 license in {sbom_path}")
+    license_ids = _extract_license_identifiers(component.get("licenses")) | _extract_license_identifiers(metadata.get("licenses"))
+    if "All Rights Reserved" not in license_ids:
+        raise PlayPublishError(f"SBOM root metadata missing All Rights Reserved license in {sbom_path}")
 
     components = doc.get("components")
     dependencies = doc.get("dependencies")
@@ -683,8 +686,8 @@ def main(
     gradle_modified = False
     try:
         if not args.skip_build:
-            py_count = verify_python_spdx_headers(root)
-            print(f"[verify] Python SPDX headers OK ({py_count} scripts)", flush=True)
+            py_count = verify_python_copyright_headers(root)
+            print(f"[verify] Python copyright headers OK ({py_count} scripts)", flush=True)
         if should_bump or args.version_name is not None:
             updated_gradle = update_gradle_version(
                 original_gradle,

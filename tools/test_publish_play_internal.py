@@ -1,5 +1,4 @@
-# Copyright 2026 Max97k
-# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Max97k. All Rights Reserved.
 
 from contextlib import redirect_stderr, redirect_stdout
 import hashlib
@@ -181,7 +180,7 @@ class PublishPlayInternalTest(unittest.TestCase):
             root = Path(td)
             (root / "app").mkdir(parents=True)
             (root / "tools").mkdir(parents=True)
-            (root / "tools" / "check.py").write_text("# Copyright 2026 Max97k\n# SPDX-License-Identifier: Apache-2.0\n", encoding="utf-8")
+            (root / "tools" / "check.py").write_text("# Copyright 2026 Max97k. All Rights Reserved.\n", encoding="utf-8")
             (root / "keystore.properties").write_text("storeFile=pddf.jks\n", encoding="utf-8")
             (root / "gradlew.bat").write_text("@echo off\n", encoding="utf-8")
             (root / "gradlew").write_text("#!/bin/sh\n", encoding="utf-8")
@@ -225,7 +224,7 @@ class PublishPlayInternalTest(unittest.TestCase):
                                 "group": "com.max97k",
                                 "name": "pddf",
                                 "version": "0.9.7",
-                                "licenses": [{"license": {"id": "Apache-2.0"}}],
+                                "licenses": [{"license": {"name": "All Rights Reserved"}}],
                             }
                         },
                         "components": [{"name": "core-ktx"}],
@@ -281,16 +280,16 @@ class PublishPlayInternalTest(unittest.TestCase):
             self.assertIn("pddf-v0.9.7-SHA256SUMS.txt", joined)
             self.assertIn("app-release.apk", joined)
 
-    def test_verify_python_spdx_headers_and_sbom_compliance(self):
+    def test_verify_python_copyright_headers_and_sbom_compliance(self):
         repo_root = Path(__file__).resolve().parent.parent
-        self.assertGreaterEqual(pub.verify_python_spdx_headers(repo_root), 2)
+        self.assertGreaterEqual(pub.verify_python_copyright_headers(repo_root), 2)
 
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             (tmp / "tools").mkdir()
             (tmp / "tools" / "bad.py").write_text("print('no header')\n", encoding="utf-8")
             with self.assertRaises(pub.PlayPublishError):
-                pub.verify_python_spdx_headers(tmp)
+                pub.verify_python_copyright_headers(tmp)
 
             sbom = tmp / "sbom.json"
             lic = tmp / "artifacts.json"
@@ -303,7 +302,7 @@ class PublishPlayInternalTest(unittest.TestCase):
                         "group": "com.max97k",
                         "name": "pddf",
                         "version": "0.9.8",
-                        "licenses": [{"license": {"id": "Apache-2.0"}}],
+                        "licenses": [{"license": {"name": "All Rights Reserved"}}],
                     }
                 },
                 "components": [{"name": "core-ktx"}],

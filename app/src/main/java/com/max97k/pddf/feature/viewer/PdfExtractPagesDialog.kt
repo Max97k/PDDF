@@ -1,8 +1,9 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.feature.viewer
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -74,11 +75,16 @@ fun PdfExtractPagesDialog(
             }
         },
         dismissButton = {
-            TextButton(
-                onClick = { onShare(pageRange) },
-                enabled = isValid
-            ) {
-                Text(stringResource(R.string.btn_share_file))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+                TextButton(
+                    onClick = { onShare(pageRange) },
+                    enabled = isValid
+                ) {
+                    Text(stringResource(R.string.btn_share_file))
+                }
             }
         }
     )

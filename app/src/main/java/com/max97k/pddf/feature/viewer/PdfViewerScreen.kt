@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.feature.viewer
 
 import android.content.Context
@@ -34,6 +33,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -63,6 +63,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -361,6 +362,8 @@ fun PdfViewerScreen(
 
     val isCurrentPageBookmarked = bookmarks.any { it.pageIndex == currentPageIndex }
 
+    BackHandler(enabled = isSearchActive) { isSearchActive = false }
+
     Scaffold(
         modifier = modifier,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -394,10 +397,7 @@ fun PdfViewerScreen(
                     },
                     navigationIcon = {
                         val closeDesc = stringResource(R.string.btn_close)
-                        IconButton(
-                            onClick = onClose,
-                            modifier = Modifier.semantics { contentDescription = closeDesc }
-                        ) {
+                        IconButton(onClick = onClose) {
                             Icon(painter = painterResource(R.drawable.ic_m3_close), contentDescription = closeDesc)
                         }
                     },
@@ -487,6 +487,7 @@ fun PdfViewerScreen(
                                 if (onAddWatermark != null) {
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.action_watermark)) },
+                                        leadingIcon = { Icon(painterResource(R.drawable.ic_m3_palette), contentDescription = null) },
                                         onClick = { showMoreMenu = false; showWatermarkDialog = true }
                                     )
                                 }
@@ -494,7 +495,7 @@ fun PdfViewerScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp).copy(alpha = 0.95f)
+                        containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
                     )
                 )
             }
@@ -649,7 +650,7 @@ fun PdfViewerScreen(
                         tonalElevation = 8.dp,
                         shadowElevation = 8.dp
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.navigationBarsPadding().padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceEvenly,
@@ -671,6 +672,9 @@ fun PdfViewerScreen(
                                 }
                                 IconButton(onClick = { ttsController.nextPage() }) {
                                     Icon(painterResource(R.drawable.ic_m3_skip_next), stringResource(R.string.cd_next_page))
+                                }
+                                IconButton(onClick = { ttsController.stop(); ttsBarVisible = false }) {
+                                    Icon(painterResource(R.drawable.ic_m3_close), stringResource(R.string.btn_close))
                                 }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -803,14 +807,14 @@ fun PdfViewerScreen(
                     }) { Text(stringResource(R.string.btn_save)) }
                 },
                 dismissButton = {
-                    Button(onClick = { showAddBookmarkDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
+                    TextButton(onClick = { showAddBookmarkDialog = false }) { Text(stringResource(R.string.btn_cancel)) }
                 }
             )
         }
 
         if (showBookmarksSheet) {
             ModalBottomSheet(onDismissRequest = { showBookmarksSheet = false }, sheetState = rememberModalBottomSheetState()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                     Text(stringResource(R.string.title_bookmarks), style = MaterialTheme.typography.titleLarge)
                     if (bookmarks.isEmpty()) {
                         Text(stringResource(R.string.msg_no_bookmarks), modifier = Modifier.padding(top = 16.dp))

@@ -318,9 +318,9 @@
     <string name="btn_next">下一步</string>
 
     <!-- License & Legal -->
-    <string name="about_copyright_license">Copyright 2026 Max97k · Apache License 2.0</string>
+    <string name="about_copyright_license">Copyright 2026 Max97k · All Rights Reserved</string>
     <string name="btn_privacy_policy">隐私政策</string>
-    <string name="btn_apache_license">Apache-2.0 许可证</string>
+    <string name="btn_license">许可条款</string>
     <string name="btn_open_source_licenses">开源许可声明</string>
     <string name="oss_licenses_dialog_title">开源许可声明</string>
     <string name="oss_licenses_empty">未找到打包的第三方开源许可信息。</string>

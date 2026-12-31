@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 @file:OptIn(
     androidx.compose.foundation.ExperimentalFoundationApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class
@@ -11,7 +10,9 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -38,6 +39,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -75,8 +77,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -182,6 +186,7 @@ fun PDFDecryptorScreen(
         }
     }
 
+    val shareFileLabel by rememberUpdatedState(stringResource(R.string.btn_share_file))
     LaunchedEffect(Unit) {
         viewModel.uiEffect.collect { effect ->
             when (effect) {
@@ -194,6 +199,14 @@ fun PDFDecryptorScreen(
                 is UiEffect.LaunchCreateStampedDocument -> {
                     currentStampConfig = effect.config
                     stampDocumentLauncher.launch(effect.defaultFileName)
+                }
+                is UiEffect.SharePdf -> {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, effect.uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    runCatching { context.startActivity(Intent.createChooser(shareIntent, shareFileLabel)) }
                 }
                 else -> Unit
             }
@@ -429,6 +442,8 @@ fun PDFDecryptorScreen(
         windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) &&
             windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -456,7 +471,9 @@ fun PDFDecryptorScreen(
                 } else false
             }
     ) {
-        Box(
+        val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Box(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
@@ -466,15 +483,17 @@ fun PDFDecryptorScreen(
                 )
                 .background(if (isDragging) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.background)
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (isLandscape) 12.dp else 24.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (isLandscape) 8.dp else 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
+                            val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    Box(contentAlignment = Alignment.Center) {
                                 Icon(painterResource(R.drawable.ic_m3_lock), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
                             }
                         }
@@ -562,7 +581,7 @@ fun PDFDecryptorScreen(
                     Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = if (isLandscape) Arrangement.Top else Arrangement.Center
                     ) {
                         DocumentSelectionPane(
                             uiState = uiState,
@@ -630,7 +649,19 @@ fun PDFDecryptorScreen(
         }
 
         if (showExtractPagesDialog && viewModel != null && uiState.previewPdfUri != null) {
-            val totalPages = uiState.selectedMetadata?.pageCount ?: 0
+            val previewUri = uiState.previewPdfUri
+            val metadataPages = uiState.selectedMetadata?.pageCount ?: 0
+            val totalPages by produceState(initialValue = metadataPages, key1 = previewUri, key2 = metadataPages) {
+                if (metadataPages <= 0) {
+                    value = withContext(Dispatchers.IO) {
+                        runCatching {
+                            context.contentResolver.openFileDescriptor(previewUri, "r")?.use { pfd ->
+                                PdfRenderer(pfd).use { it.pageCount }
+                            } ?: 0
+                        }.getOrDefault(0)
+                    }
+                }
+            }
             val shareFileTitle = stringResource(R.string.btn_share_file)
             PdfExtractPagesDialog(
                 totalPages = totalPages,
@@ -938,6 +969,7 @@ private fun StatusBannerCard(
     val (containerColor, contentColor, icon) = when (statusLevel) {
         StatusLevel.ERROR -> Triple(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, painterResource(R.drawable.ic_m3_error))
         StatusLevel.WARNING -> Triple(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer, painterResource(R.drawable.ic_m3_warning))
+        StatusLevel.INFO -> Triple(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, painterResource(R.drawable.ic_m3_help_outline))
         else -> Triple(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, painterResource(R.drawable.ic_m3_check_circle))
     }
     val displayMessage = if ('\n' !in statusMessage) {
@@ -989,10 +1021,10 @@ private fun DecryptActionButtons(
                 Text(stringResource(R.string.btn_decrypt_and_preview), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
             }
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM); onAction(MainUiAction.DecryptInPlace) },
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
                 enabled = uiState.password.isNotEmpty(),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -1002,7 +1034,7 @@ private fun DecryptActionButtons(
             }
             FilledTonalButton(
                 onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM); if (uiState.isBatch) onSaveAsBatch() else onSaveAsSingle() },
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
                 enabled = uiState.password.isNotEmpty(),
                 shape = RoundedCornerShape(16.dp)
             ) {
@@ -1011,7 +1043,7 @@ private fun DecryptActionButtons(
             if (uiState.isBatch) {
                 FilledTonalButton(
                     onClick = { view.performHapticFeedback(HapticFeedbackConstants.CONFIRM); onSaveAsZip() },
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp),
                     enabled = uiState.password.isNotEmpty(),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(

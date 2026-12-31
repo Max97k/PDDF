@@ -9,7 +9,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20%7C%20Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Offline%20%7C%20No%20Internet%20Permission-success?style=flat-square&logo=shield&logoColor=white)](#-privacy--security-by-design)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
+[![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/badge/Tests-Robolectric%20%7C%20JaCoCo-orange?style=flat-square&logo=junit5&logoColor=white)](#-testing--code-coverage)
 
 [English](README.md) • [繁體中文](README_zh.md)
@@ -29,7 +29,7 @@ PDDF is currently available for testing on Google Play. You can join the test us
 
 ## 📖 Overview
 
-**PDDF (PDF Decryptor)** is an open-source Android utility built with **Kotlin** and **Jetpack Compose (Material 3)**. It is designed to remove passwords from protected PDF documents (such as bank statements, pay slips, and digital contracts) quickly, safely, and effortlessly.
+**PDDF (PDF Decryptor)** is a modern Android utility built with **Kotlin** and **Jetpack Compose (Material 3)**. It is designed to remove passwords from protected PDF documents (such as bank statements, pay slips, and digital contracts) quickly, safely, and effortlessly.
 
 Unlike online PDF unlock services that require uploading sensitive documents to cloud servers, PDDF executes all decryption computations **100% locally** using the embedded Apache PDFBox Android engine. The application requests **zero internet permissions**, guaranteeing that your documents, passwords, and private data never leave your device.
 
@@ -235,7 +235,9 @@ Please review our [AGENTS.md](AGENTS.md) for architectural contracts and coding 
 
 ## 📄 License
 
-This project is licensed under the **Apache License 2.0** — see the [LICENSE](LICENSE) file for details.
+Copyright (c) 2026 Max97k. **All Rights Reserved.**
+
+See the [LICENSE](LICENSE) file for details. Unauthorized copying, modification, distribution, or commercial use is strictly prohibited without prior written permission.
 
 ---
 

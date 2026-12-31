@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.util
 
 import android.app.ActivityManager
@@ -21,6 +20,7 @@ object CrashDiagnosticsManager : Thread.UncaughtExceptionHandler {
     private var lastMemoryLimiterSummary: String? = null
 
     fun initialize(context: Context) {
+        if (android.os.Process.isIsolated()) return
         logFile = File(context.filesDir, LOG_FILE_NAME)
         lastMemoryLimiterSummary = getMemoryLimiterExitSummary(context)
         defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
@@ -28,6 +28,7 @@ object CrashDiagnosticsManager : Thread.UncaughtExceptionHandler {
     }
 
     fun getMemoryLimiterExitSummary(context: Context): String? {
+        if (android.os.Process.isIsolated()) return null
         return try {
             val activityManager = context.getSystemService(ActivityManager::class.java) ?: return null
             val exits = activityManager.getHistoricalProcessExitReasons(context.packageName, 0, MAX_RECORDS)

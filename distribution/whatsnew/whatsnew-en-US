@@ -1,1 +1,1 @@
-v0.9.11: Android 17.2 & Compose 1.13 modernization — upgraded Gradle/AGP/Kotlin/KSP/Hilt/Biometric 1.4, migrated inputs to OutlinedSecureTextField & TextFieldState, added TTS audio focus & MemoryLimiter diagnostics, removed reflection & icon library bloat.
+v0.9.12: Switched project license to All Rights Reserved (preserving third-party open-source attributions), plus real-device Android 17 (Pixel 8 Pro) visual, UX, localization, and security fixes across the main screen, PDF viewer, bookmarks/TTS bars, outline drawer, dialogs, and language switcher.

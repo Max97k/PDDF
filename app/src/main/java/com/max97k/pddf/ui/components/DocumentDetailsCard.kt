@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf.ui.components
 
 import android.view.HapticFeedbackConstants
@@ -39,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -159,10 +159,11 @@ fun DocumentDetailsCard(
                     expanded = !expanded
                 }) {
                     Icon(
-                        painter = if (expanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
+                        painter = painterResource(R.drawable.ic_m3_expand_more),
                         contentDescription = stringResource(
                             if (expanded) R.string.content_desc_collapse else R.string.content_desc_expand
-                        )
+                        ),
+                        modifier = Modifier.rotate(if (expanded) 180f else 0f)
                     )
                 }
             }
@@ -214,7 +215,12 @@ fun DocumentDetailsCard(
                         Text(stringResource(R.string.label_doc_author, metadata.author), style = MaterialTheme.typography.bodyMedium)
                         val pagesText = if (metadata.pageCount > 0) metadata.pageCount.toString() else stringResource(R.string.label_unknown)
                         Text(stringResource(R.string.label_doc_pages, pagesText), style = MaterialTheme.typography.bodyMedium)
-                        Text(stringResource(R.string.label_doc_file_size, "${String.format(Locale.US, "%.2f", metadata.fileSizeMb)} MB"), style = MaterialTheme.typography.bodyMedium)
+                        val fileSizeText = when {
+                            metadata.fileSizeMb >= 0.01 -> "${String.format(Locale.US, "%.2f", metadata.fileSizeMb)} MB"
+                            metadata.fileSizeMb > 0.0 -> "< 0.01 MB"
+                            else -> stringResource(R.string.label_unknown)
+                        }
+                        Text(stringResource(R.string.label_doc_file_size, fileSizeText), style = MaterialTheme.typography.bodyMedium)
                         Text(stringResource(R.string.label_doc_encryption, metadata.encryptionMethod), style = MaterialTheme.typography.bodyMedium)
                         val printStatus = stringResource(if (metadata.canPrint) R.string.label_printing_allowed else R.string.label_printing_denied)
                         val copyStatus = stringResource(if (metadata.canCopy) R.string.label_copying_allowed else R.string.label_copying_denied)
@@ -268,10 +274,11 @@ fun DocumentDetailsCard(
                                 TextButton(onClick = onSaveAllAttachments) { Text(stringResource(R.string.btn_save_all)) }
                             }
                             Icon(
-                                painter = if (attachmentsExpanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
+                                painter = painterResource(R.drawable.ic_m3_expand_more),
                                 contentDescription = stringResource(
                                     if (attachmentsExpanded) R.string.content_desc_collapse else R.string.content_desc_expand
-                                )
+                                ),
+                                modifier = Modifier.rotate(if (attachmentsExpanded) 180f else 0f)
                             )
                         }
                     }
@@ -320,10 +327,11 @@ fun DocumentDetailsCard(
                             ) {
                                 Text(stringResource(R.string.title_font_diagnostics), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                 Icon(
-                                    painter = if (fontsExpanded) painterResource(R.drawable.ic_m3_visibility_off) else painterResource(R.drawable.ic_m3_visibility),
+                                    painter = painterResource(R.drawable.ic_m3_expand_more),
                                     contentDescription = stringResource(
                                         if (fontsExpanded) R.string.content_desc_collapse else R.string.content_desc_expand
-                                    )
+                                    ),
+                                    modifier = Modifier.rotate(if (fontsExpanded) 180f else 0f)
                                 )
                             }
                             if (fontsExpanded) {

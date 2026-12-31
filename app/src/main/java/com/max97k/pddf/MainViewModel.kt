@@ -1,5 +1,4 @@
-// Copyright 2026 Max97k
-// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Max97k. All Rights Reserved.
 package com.max97k.pddf
 
 import android.app.Application
@@ -39,17 +38,17 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,8 +103,8 @@ class MainViewModel @Inject constructor(
 
     val requestOpenDocumentPicker = MutableStateFlow(false)
 
-    private val _uiEffect = Channel<UiEffect>(Channel.BUFFERED)
-    val uiEffect: Flow<UiEffect> = _uiEffect.receiveAsFlow()
+    private val _uiEffect = MutableSharedFlow<UiEffect>(extraBufferCapacity = 16)
+    val uiEffect: SharedFlow<UiEffect> = _uiEffect.asSharedFlow()
 
     private var lastOutputDirectoryUri: Uri? = null
     private var lastBatchWasInPlace: Boolean = false
@@ -179,7 +178,9 @@ class MainViewModel @Inject constructor(
         pdfRepository.getShareableUri(fileUri)
 
     fun emitEffect(effect: UiEffect) {
-        viewModelScope.launch { _uiEffect.send(effect) }
+        if (!_uiEffect.tryEmit(effect)) {
+            viewModelScope.launch { _uiEffect.emit(effect) }
+        }
     }
 
     fun onAction(action: MainUiAction) {
@@ -313,7 +314,8 @@ class MainViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isProcessing = false,
-                    statusMessage = if (success) "✅ Successfully stamped document." else "❌ Failed to stamp document"
+                    statusMessage = if (success) "✅ Successfully stamped document." else "❌ Failed to stamp document",
+                    explicitStatusLevel = if (success) StatusLevel.SUCCESS else StatusLevel.ERROR
                 )
             }
             emitEffect(UiEffect.ShowToast(if (success) "Document stamped successfully" else "Failed to stamp document"))
@@ -365,12 +367,17 @@ class MainViewModel @Inject constructor(
             val result = decryptPdfUseCase.reEncrypt(uri.toString(), uri.toString(), charsCopy)
             MemoryUtils.wipe(charsCopy)
             val statusMsg = if (result.isSuccess) "✅ PDF Protected Successfully" else "❌ Failed to Protect PDF"
-            _uiState.update { it.copy(isProcessing = false, activeReEncryptUri = null, statusMessage = statusMsg) }
+            val level = if (result.isSuccess) StatusLevel.SUCCESS else StatusLevel.ERROR
+            _uiState.update { it.copy(isProcessing = false, activeReEncryptUri = null, statusMessage = statusMsg, explicitStatusLevel = level) }
             emitEffect(UiEffect.ShowSnackbar(if (result.isSuccess) "PDF Protected Successfully" else "Failed to Protect PDF"))
         }
     }
 
     private fun handleExportRequest(format: String) {
+        if (_uiState.value.selectedUris.isEmpty()) {
+            emitEffect(UiEffect.ShowSnackbar(getApplication<Application>().getString(R.string.title_empty_state)))
+            return
+        }
         val fileName = "metadata_report_${System.currentTimeMillis()}.$format"
         _uiState.update { it.copy(exportFormat = format) }
         emitEffect(UiEffect.LaunchCreateExportDocument(fileName, format))
@@ -475,7 +482,7 @@ class MainViewModel @Inject constructor(
             val pdfUris = pdfPairs.map { it.first }.toImmutableList()
             val pdfNames = pdfPairs.map { it.second }.toImmutableList()
             _uiState.update {
-                it.copy(selectedUris = pdfUris, selectedFileNames = pdfNames, selectedMetadata = null, statusMessage = null)
+                it.copy(selectedUris = pdfUris, selectedFileNames = pdfNames, selectedMetadata = null, statusMessage = null, explicitStatusLevel = null)
             }
             if (pdfUris.isNotEmpty()) checkSelectedPdfs(context, pdfPairs)
         }
@@ -666,33 +673,41 @@ class MainViewModel @Inject constructor(
                 DecryptStatus.SUCCESS -> if (resultUri != null) {
                     val msg = context.getString(R.string.summary_decrypted_saved, 1)
                     _uiState.update {
-                        it.copy(lastDecryptedUri = resultUri, previewPdfUri = resultUri, showAutoUnlockPasswordPrompt = false, autoUnlockErrorMessage = null, statusMessage = msg)
+                        it.copy(lastDecryptedUri = resultUri, previewPdfUri = resultUri, showAutoUnlockPasswordPrompt = false, autoUnlockErrorMessage = null, statusMessage = msg, explicitStatusLevel = StatusLevel.SUCCESS)
                     }
                     onViewerReady(resultUri)
                 }
                 DecryptStatus.WRONG_PASSWORD -> {
                     val errMsg = context.getString(R.string.msg_wrong_password_try_again)
-                    _uiState.update { it.copy(autoUnlockErrorMessage = errMsg, statusMessage = errMsg) }
+                    _uiState.update { it.copy(autoUnlockErrorMessage = errMsg, statusMessage = errMsg, explicitStatusLevel = StatusLevel.ERROR) }
                 }
                 DecryptStatus.NOT_ENCRYPTED -> {
-                    _uiState.update { it.copy(lastDecryptedUri = uri, previewPdfUri = uri, showAutoUnlockPasswordPrompt = false) }
+                    _uiState.update { it.copy(lastDecryptedUri = uri, previewPdfUri = uri, showAutoUnlockPasswordPrompt = false, explicitStatusLevel = StatusLevel.INFO) }
                     onViewerReady(uri)
                 }
                 DecryptStatus.UNSUPPORTED_ENCRYPTION -> {
                     val warningMsg = context.getString(R.string.summary_unsupported, 1)
-                    _uiState.update { it.copy(showAutoUnlockPasswordPrompt = false, statusMessage = warningMsg) }
+                    _uiState.update { it.copy(showAutoUnlockPasswordPrompt = false, statusMessage = warningMsg, explicitStatusLevel = StatusLevel.WARNING) }
                     emitEffect(UiEffect.ShowSnackbar(warningMsg))
                 }
                 else -> {
                     val errMsg = context.getString(R.string.summary_error, 1)
-                    _uiState.update { it.copy(autoUnlockErrorMessage = errMsg, statusMessage = errMsg) }
+                    _uiState.update { it.copy(autoUnlockErrorMessage = errMsg, statusMessage = errMsg, explicitStatusLevel = StatusLevel.ERROR) }
                 }
             }
         }
     }
 
     fun dismissAutoUnlockPrompt() {
-        _uiState.update { it.copy(showAutoUnlockPasswordPrompt = false, autoUnlockErrorMessage = null) }
+        _uiState.update {
+            val hadError = it.autoUnlockErrorMessage != null
+            it.copy(
+                showAutoUnlockPasswordPrompt = false,
+                autoUnlockErrorMessage = null,
+                statusMessage = if (hadError) null else it.statusMessage,
+                explicitStatusLevel = if (hadError) null else it.explicitStatusLevel
+            )
+        }
     }
 
     fun decryptPdfsInPlace(context: Context, inputUris: List<Uri>, passwordValue: String) {
@@ -791,7 +806,14 @@ class MainViewModel @Inject constructor(
                 tempUris.isEmpty() -> context.getString(R.string.msg_wrong_password_try_again)
                 else -> "Failed to create ZIP archive"
             }
-            _uiState.update { it.copy(statusMessage = finalMsg, isProcessing = false, batchState = BatchState()) }
+            _uiState.update {
+                it.copy(
+                    statusMessage = finalMsg,
+                    explicitStatusLevel = if (zipSuccess) StatusLevel.SUCCESS else StatusLevel.ERROR,
+                    isProcessing = false,
+                    batchState = BatchState()
+                )
+            }
         }
     }
 
@@ -800,17 +822,18 @@ class MainViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessing = true, statusMessage = "Processing...") }
             ensurePdfBoxInitialized()
             val (status, duration) = decryptPdfUseCase.decryptWithTiming(inputUri.toString(), destUri.toString(), passwordValue)
-            val msg = when (status) {
-                DecryptStatus.SUCCESS -> context.getString(R.string.summary_decrypted_saved, 1)
-                DecryptStatus.NOT_ENCRYPTED -> context.getString(R.string.summary_not_encrypted, 1)
-                DecryptStatus.WRONG_PASSWORD -> context.getString(R.string.summary_wrong_password, 1)
-                DecryptStatus.UNSUPPORTED_ENCRYPTION -> context.getString(R.string.summary_unsupported, 1)
-                DecryptStatus.ERROR -> context.getString(R.string.summary_error, 1)
+            val (msg, level) = when (status) {
+                DecryptStatus.SUCCESS -> context.getString(R.string.summary_decrypted_saved, 1) to StatusLevel.SUCCESS
+                DecryptStatus.NOT_ENCRYPTED -> context.getString(R.string.summary_not_encrypted, 1) to StatusLevel.WARNING
+                DecryptStatus.WRONG_PASSWORD -> context.getString(R.string.summary_wrong_password, 1) to StatusLevel.ERROR
+                DecryptStatus.UNSUPPORTED_ENCRYPTION -> context.getString(R.string.summary_unsupported, 1) to StatusLevel.WARNING
+                DecryptStatus.ERROR -> context.getString(R.string.summary_error, 1) to StatusLevel.ERROR
             }
             _uiState.update {
                 it.copy(
                     isProcessing = false,
                     statusMessage = msg,
+                    explicitStatusLevel = level,
                     lastDecryptedUri = if (status == DecryptStatus.SUCCESS) destUri else it.lastDecryptedUri,
                     lastDecryptionDurationMs = if (status == DecryptStatus.SUCCESS) duration else null
                 )

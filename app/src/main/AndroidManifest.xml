@@ -36,6 +36,10 @@
                 <action android:name="com.max97k.pddf.ACTION_SELECT_PDF" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.max97k.pddf.ACTION_BATCH_PROCESS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             
             <meta-data
                 android:name="android.app.shortcuts"
